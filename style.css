@@ -1,0 +1,156 @@
+/* ============================================================
+ * style.css —— 多球称量系统样式
+ * 负责人：开发C（页面与样式工程师）
+ * 契约类名（ui.js 依赖，不得随意改名）：
+ *   .ball .ball-fake .ball-left .ball-right .ball-off
+ *   .step-item .step-active .step-done .step-title .step-detail .step-outcome
+ *   .pan-left .pan-right .pan-off
+ *   .tilt-left .tilt-right .tilt-neutral
+ *   .mode-btn .active
+ * ============================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+  background: linear-gradient(135deg, #1e3c72, #2a5298);
+  color: #fff;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 28px; margin-bottom: 6px; }
+.subtitle { color: #bcd4ff; font-size: 14px; }
+
+/* ---------- 控制区 ---------- */
+.control-panel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.control-group { display: flex; align-items: center; gap: 8px; }
+.control-group label { font-size: 15px; }
+#n-input {
+  width: 80px; padding: 8px 12px;
+  border: none; border-radius: 6px; font-size: 15px;
+}
+button {
+  padding: 8px 18px;
+  border: none; border-radius: 6px;
+  background: #ff9800; color: #fff;
+  font-size: 15px; cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+button:hover { background: #ffa726; }
+button:active { transform: scale(0.96); }
+.mode-group { display: flex; gap: 8px; }
+.mode-btn { background: #5c6bc0; }
+.mode-btn.active { background: #ff9800; }
+
+/* ---------- 天平区 ---------- */
+.balance-section {
+  display: flex; justify-content: center;
+  margin: 10px 0 24px;
+}
+#balance-svg {
+  width: 100%; max-width: 460px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 12px;
+}
+.pan-count { fill: #fff; font-size: 16px; font-weight: bold; }
+
+/* 天平倾斜动画 —— 绕支点 (200,90) 旋转（SVG y 轴向下，正角度=顺时针） */
+#lever-group {
+  transform-origin: 200px 90px;
+  transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tilt-left { transform: rotate(-8deg); }  /* 左端下沉 = 左重 */
+.tilt-right { transform: rotate(8deg); }  /* 右端下沉 = 右重 */
+.tilt-neutral { transform: rotate(0deg); }
+
+/* ---------- 球列表 ---------- */
+.balls-section { margin-bottom: 24px; }
+.balls-section h2 { font-size: 18px; margin-bottom: 12px; }
+.balls-container {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  padding: 14px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 10px;
+  min-height: 60px;
+}
+.ball {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #bbb 60%, #888);
+  color: #333; font-weight: bold; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+  transition: background 0.4s, box-shadow 0.4s, transform 0.3s;
+}
+.ball-left { background: radial-gradient(circle at 35% 30%, #ffd180, #ff9800 60%, #e65100); }
+.ball-right { background: radial-gradient(circle at 35% 30%, #b3e5fc, #29b6f6 60%, #0277bd); }
+.ball-off { background: radial-gradient(circle at 35% 30%, #dcedc8, #9ccc65 60%, #558b2f); opacity: 0.85; }
+.ball-fake {
+  background: radial-gradient(circle at 35% 30%, #ffcdd2, #ef5350 60%, #b71c1c);
+  animation: pulse 1s ease-in-out infinite;
+  transform: scale(1.15);
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 3px 6px rgba(0,0,0,0.4), 0 0 0 0 rgba(239,83,80,0.6); }
+  50% { box-shadow: 0 3px 6px rgba(0,0,0,0.4), 0 0 0 12px rgba(239,83,80,0); }
+}
+
+/* ---------- 步骤面板 ---------- */
+.steps-section { margin-bottom: 24px; }
+.steps-section h2 { font-size: 18px; margin-bottom: 12px; }
+.steps-panel { display: flex; flex-direction: column; gap: 10px; }
+.step-item {
+  padding: 12px 16px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 8px;
+  border-left: 4px solid #5c6bc0;
+  transition: all 0.3s;
+}
+.step-item.step-active {
+  background: rgba(255,152,0,0.18);
+  border-left-color: #ff9800;
+  transform: translateX(6px);
+}
+.step-item.step-done { opacity: 0.55; }
+.step-title { font-weight: bold; margin-bottom: 6px; }
+.step-detail { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+.step-detail span { padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,0.2); }
+.pan-left { color: #ffb74d; }
+.pan-right { color: #4fc3f7; }
+.pan-off { color: #aed581; }
+.step-outcome { margin-top: 6px; font-size: 14px; color: #ffeb3b; font-weight: bold; }
+
+/* ---------- 互动反馈 ---------- */
+.feedback-buttons {
+  display: flex; justify-content: center; align-items: center; gap: 10px;
+  margin-bottom: 24px;
+  padding: 14px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 10px;
+}
+#feedback-left { background: #ff9800; }
+#feedback-balance { background: #66bb6a; }
+#feedback-right { background: #42a5f5; }
+#feedback-back { background: #78909c; }
+button:disabled { background: #4a5568; color: #a0aec0; cursor: not-allowed; transform: none; }
+button:disabled:hover { background: #4a5568; }
+
+/* ---------- 结果区 ---------- */
+.result-section { margin-bottom: 24px; }
+.result-section h2 { font-size: 18px; margin-bottom: 12px; }
+.result-area {
+  padding: 16px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 10px;
+  font-size: 17px;
+  min-height: 50px;
+}

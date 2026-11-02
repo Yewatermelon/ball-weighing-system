@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>多球称量问题求解系统</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <h1>多球称量问题求解系统</h1>
+    <p class="subtitle">N 球中找假球（不知轻重）· 最少称量次数的最优策略演示</p>
+  </header>
+
+  <!-- 控制区 -->
+  <section class="control-panel">
+    <div class="control-group">
+      <label for="n-input">球数 N：</label>
+      <input type="number" id="n-input" value="12" min="3" max="500">
+      <button id="start-btn">开始求解</button>
+    </div>
+    <div class="mode-group">
+      <button id="auto-btn" class="mode-btn">自动演示</button>
+      <button id="interactive-btn" class="mode-btn">互动模式</button>
+    </div>
+  </section>
+
+  <!-- 天平动画区 -->
+  <section class="balance-section">
+    <svg id="balance-svg" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+      <!-- 底座 -->
+      <rect x="190" y="220" width="20" height="30" fill="#8b5a2b" rx="3"/>
+      <rect x="160" y="248" width="80" height="10" fill="#6b4423" rx="3"/>
+      <!-- 立柱 -->
+      <line x1="200" y1="220" x2="200" y2="90" stroke="#8b5a2b" stroke-width="6" stroke-linecap="round"/>
+      <!-- 杠杆 + 托盘（整体旋转） -->
+      <g id="lever-group" class="tilt-neutral">
+        <line x1="60" y1="90" x2="340" y2="90" stroke="#c9a36a" stroke-width="7" stroke-linecap="round"/>
+        <!-- 左盘 -->
+        <g id="left-pan">
+          <line x1="60" y1="90" x2="60" y2="140" stroke="#c9a36a" stroke-width="2"/>
+          <ellipse cx="60" cy="150" rx="55" ry="14" fill="#d4a857" stroke="#a67c3a" stroke-width="2"/>
+          <text id="left-pan-count" x="60" y="155" text-anchor="middle" class="pan-count">0</text>
+        </g>
+        <!-- 右盘 -->
+        <g id="right-pan">
+          <line x1="340" y1="90" x2="340" y2="140" stroke="#c9a36a" stroke-width="2"/>
+          <ellipse cx="340" cy="150" rx="55" ry="14" fill="#d4a857" stroke="#a67c3a" stroke-width="2"/>
+          <text id="right-pan-count" x="340" y="155" text-anchor="middle" class="pan-count">0</text>
+        </g>
+      </g>
+      <!-- 支点 -->
+      <polygon points="200,88 190,104 210,104" fill="#6b4423"/>
+    </svg>
+  </section>
+
+  <!-- 球列表 -->
+  <section class="balls-section">
+    <h2>球列表</h2>
+    <div id="balls-container" class="balls-container"></div>
+  </section>
+
+  <!-- 称量步骤 -->
+  <section class="steps-section">
+    <h2>称量步骤</h2>
+    <div id="steps-panel" class="steps-panel"></div>
+  </section>
+
+  <!-- 互动反馈按钮 -->
+  <section id="feedback-buttons" class="feedback-buttons" style="display:none;">
+    <span id="feedback-label">第 1 次称量结果：</span>
+    <button id="feedback-left">左重</button>
+    <button id="feedback-balance">平衡</button>
+    <button id="feedback-right">右重</button>
+    <button id="feedback-back" disabled>上一步</button>
+  </section>
+
+  <!-- 结果区 -->
+  <section class="result-section">
+    <h2>结论</h2>
+    <div id="result-area" class="result-area">请输入球数并点击"开始求解"</div>
+  </section>
+
+  <script src="js/algorithm.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
