@@ -101,44 +101,48 @@ function selectBalancedSubset(signatures, N) {
   function search(order) {
     const colSum = new Array(k).fill(0);
     const chosen = [];
-    let nodes = 0;
     const BUDGET = 500000;
+    let nodes = 0;
+    let aborted = false;
+    // 回溯期间不用异常控制流程（预算耗尽用标志位上抛），
+    // 循环内不做数组回调与迭代器分配，避免引擎优化路径上的偶发错误
     function bt(pos) {
-      if (chosen.length === N) return colSum.every(s => s === 0);
+      if (aborted) return false;
+      if (chosen.length === N) return isZero(colSum);
       const rem = order.length - pos;
       if (rem < N - chosen.length) return false;
-      if (++nodes > BUDGET) throw 'budget';
+      if (++nodes > BUDGET) { aborted = true; return false; }
       for (let j = 0; j < k; j++) if (Math.abs(colSum[j]) > rem) return false;
       const v = universe[order[pos]];
       // 两个符号按"使 |colSum| 增量小者优先"尝试，最后考虑跳过
       let first = 1, best = Infinity;
-      for (const e of [1, -1]) {
+      for (let ei = 0; ei < 2; ei++) {
+        const e = ei === 0 ? 1 : -1;
         let cost = 0;
         for (let j = 0; j < k; j++) cost += Math.abs(colSum[j] + e * v[j]);
         if (cost < best) { best = cost; first = e; }
       }
-      for (const e of [first, -first]) {
+      for (let ei = 0; ei < 2; ei++) {
+        const e = ei === 0 ? first : -first;
         for (let j = 0; j < k; j++) colSum[j] += e * v[j];
-        chosen.push(e === 1 ? v : v.map(x => -x));
-        if (bt(pos + 1)) return true;
+        chosen.push(e === 1 ? v : negate(v));
+        const found = bt(pos + 1);
+        if (found) return true;
         chosen.pop();
         for (let j = 0; j < k; j++) colSum[j] -= e * v[j];
+        if (aborted) return false;
       }
       return bt(pos + 1); // 跳过该对
     }
     return bt(0) ? chosen.slice() : null;
   }
 
-  // 首次按自然顺序搜索；失败则打乱顺序重启
+  // 首次按自然顺序搜索；失败则打乱顺序重启（确定性洗牌，不用随机比较器排序）
   let order = universe.map((_, i) => i);
   for (let attempt = 0; attempt < 20; attempt++) {
-    try {
-      const r = search(order);
-      if (r) return r;
-    } catch (e) {
-      if (e !== 'budget') throw e;
-    }
-    order = order.slice().sort(() => rnd() - 0.5);
+    const r = search(order);
+    if (r) return r;
+    order = shuffled(order, rnd);
   }
   // 兜底（理论上不会到达）：退回全集截断
   return signatures.slice(0, N);
@@ -222,6 +226,29 @@ function constructT(m) {
   for (const t of genAll(m - 2)) res.push([0, ...t]);
   for (const t of constructT(m - 1)) res.push([1, ...t]);
   return res;
+}
+
+/** 判断数值向量是否全为 0 */
+function isZero(arr) {
+  for (let i = 0; i < arr.length; i++) if (arr[i] !== 0) return false;
+  return true;
+}
+
+/** 返回向量的相反数（新数组） */
+function negate(v) {
+  const out = new Array(v.length);
+  for (let i = 0; i < v.length; i++) out[i] = -v[i];
+  return out;
+}
+
+/** Fisher–Yates 洗牌：返回新数组，使用传入的确定性随机源 */
+function shuffled(arr, rnd) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
 }
 
 // 暴露到全局（浏览器环境），供 ui.js / main.js 调用

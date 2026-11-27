@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>寻找奶龙 · 多球称量</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dragon-page">
+  <header class="header">
+    <h1>寻找奶龙</h1>
+    <p class="subtitle">一只小奶龙混进了球堆，用天平把它找出来</p>
+    <p class="page-nav"><a href="index.html">← 返回求解演示</a> · <a href="race.html">竞速寻找 →</a></p>
+  </header>
+
+  <!-- 控制区 -->
+  <section class="control-panel dg-controls">
+    <div class="control-group">
+      <label for="dg-mode">难度</label>
+      <select id="dg-mode">
+        <option value="known">已知轻重</option>
+        <option value="fixed">未知轻重（一局内固定）</option>
+        <option value="random" selected>未知轻重（每轮随机）</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="dg-n">球数</label>
+      <input type="number" id="dg-n" value="12" min="3" max="40">
+      <label class="dg-check"><input type="checkbox" id="dg-random-n"> 随机球数</label>
+    </div>
+    <button id="dg-new" class="dg-primary">开始新一局</button>
+  </section>
+
+  <!-- 状态条 -->
+  <section class="dg-status">
+    <span id="dg-difficulty-tip" class="dg-tip"></span>
+    <span class="dg-counter">称量次数：<b id="dg-count">0</b></span>
+  </section>
+
+  <!-- 天平 -->
+  <section class="dg-balance">
+    <div class="dg-scale" id="dg-scale">
+      <div class="dg-scale-inner">
+        <div class="dg-beam"></div>
+        <div class="dg-pans">
+          <div class="dg-pan" id="dg-pan-left" data-pan="left">
+            <div class="dg-pan-title">左盘</div>
+            <div class="dg-pan-balls" id="dg-left-balls"></div>
+          </div>
+          <div class="dg-pan" id="dg-pan-right" data-pan="right">
+            <div class="dg-pan-title">右盘</div>
+            <div class="dg-pan-balls" id="dg-right-balls"></div>
+          </div>
+        </div>
+      </div>
+      <div class="dg-pivot"></div>
+      <div class="dg-base"></div>
+    </div>
+    <div class="dg-outcome" id="dg-outcome">把球拖到左右托盘，两边球数相等后点击“称一次”</div>
+  </section>
+
+  <!-- 操作 -->
+  <section class="dg-actions">
+    <button id="dg-weigh" disabled>称一次</button>
+    <button id="dg-clear" class="dg-secondary">清空秤盘</button>
+    <button id="dg-guess" class="dg-primary">确定奶龙</button>
+  </section>
+  <div class="dg-result" id="dg-result"></div>
+
+  <!-- 球池 -->
+  <section class="dg-pool-section">
+    <h2>球池 <span class="dg-hint">拖动单个球 / 按住空白处滑选多个球 / 右键标记“假球·真球·待定”</span></h2>
+    <div class="dg-pool" id="dg-pool"></div>
+  </section>
+
+  <!-- 记录 -->
+  <section class="dg-log-section">
+    <h2>称量记录</h2>
+    <div class="dg-log" id="dg-log"><p class="dg-empty">还没有称量记录</p></div>
+  </section>
+
+  <script src="js/dragon.js"></script>
+  <script src="js/dragon-ui.js"></script>
+</body>
+</html>

@@ -22,10 +22,10 @@
 | 6 | 标注当前称量次数（如"第 2 次称量结果："） | ✅ |
 | 7 | 可点击"上一步"返回并重新选择该步称量结果 | ✅ |
 
-### 🔄 拓展功能（规划中）
+### ✅ 拓展功能（已实现）
 
-- **寻找奶龙**：可爱小奶龙混进球堆，玩家自行称重寻找（支持拖拽球上天平、右键标注球状态、三档难度）
-- **竞速对战**：创建房间多人实时对战，一方找到即结束
+- **寻找奶龙**（`dragon.html`）：可爱小奶龙混进球堆，玩家自行称重寻找；支持拖拽/框选上秤、右键标注球状态，三档难度（已知轻重 / 未知轻重固定 / 未知轻重每轮随机）
+- **竞速对战**（`race.html`）：创建房间、多人同场找奶龙；全房共享同一只隐藏奶龙，猜错扣失败机会且不泄露答案，全员结束后统一公布排名，可不离房开始下一轮
 
 ## 🛠️ 技术栈
 
@@ -40,38 +40,51 @@
 
 直接用浏览器打开 `index.html` 即可，无需安装任何东西。
 
+### 运行竞速对战
+
+竞速模式需要房间与实时推送，使用自带的 Node 服务（零第三方依赖，需 Node 18+）：
+
+```bash
+node server/server.js
+```
+
+然后访问 `http://localhost:3000/race.html`，创建房间后把房间号发给其他玩家即可加入。
+
 ### 运行单元测试
 
 ```bash
-# 算法模块测试（226 项）
-node tests/algorithm.test.js
-
-# UI 交互逻辑测试（41 项）
-node tests/ui.test.js
+node tests/algorithm.test.js   # 三进制算法（226 项）
+node tests/ui.test.js          # 求解页交互（41 项）
+node tests/dragon.test.js      # 找奶龙三难度内核（247 项）
+node tests/room.test.js        # 竞速房间与对局逻辑（135 项）
 ```
 
-当前测试结果：**全部 267 项通过 ✓**
+当前测试结果：**全部 649 项通过 ✓**
 
 ## 📁 目录结构
 
 ```
 ball-weighing-system/
-├── index.html               # 页面结构
+├── index.html               # 求解演示页
+├── dragon.html              # 单机寻找奶龙
+├── race.html                # 竞速寻找奶龙（多人）
 ├── style.css                # 样式与天平动画
 ├── js/
 │   ├── algorithm.js         # 核心算法（纯逻辑，可独立测试）
-│   ├── ui.js                # 界面交互与动画
-│   └── main.js              # 应用入口
+│   ├── ui.js                # 求解页交互与动画
+│   ├── main.js              # 应用入口
+│   ├── dragon.js            # 找奶龙三难度判定内核
+│   ├── dragon-ui.js         # 单机找奶龙界面
+│   └── race-ui.js           # 竞速界面（REST + SSE）
+├── server/
+│   ├── room.js              # 房间与对局纯逻辑（可单测）
+│   └── server.js            # 静态托管 + REST + SSE
 ├── tests/
 │   ├── algorithm.test.js    # 算法模块单元测试
-│   └── ui.test.js           # UI 交互逻辑单元测试（含 DOM mock）
-└── docs/
-    ├── development-plan.md  # 整体开发方案
-    ├── team-assignment.md   # 三人分工说明
-    ├── api-contract.md      # 算法 API 契约
-    ├── ui-contract.md       # UI/DOM/CSS 契约
-    ├── integration-guide.md # 集成合并指南
-    └── test-report.md       # 测试报告
+│   ├── ui.test.js           # UI 交互逻辑单元测试（含 DOM mock）
+│   ├── dragon.test.js       # 找奶龙内核单元测试
+│   └── room.test.js         # 竞速房间逻辑单元测试
+└── docs/                    # 开发方案、契约与测试报告
 ```
 
 ## 🧮 算法原理

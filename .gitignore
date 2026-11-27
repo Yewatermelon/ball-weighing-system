@@ -19,6 +19,10 @@ yarn-error.log*
 dist/
 build/
 
+# 本地工具/预览产物
+.trae-html-share-packages/
+.screenshots/
+
 # System files
 *.lnk
 $RECYCLE.BIN/

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>竞速寻找奶龙 · 多球称量</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dragon-page race-page">
+  <header class="header">
+    <h1>竞速寻找奶龙</h1>
+    <p class="subtitle">创建房间，和其他玩家同场找奶龙，先找到者胜</p>
+    <p class="page-nav">
+      <a href="index.html">← 求解演示</a> ·
+      <a href="dragon.html">单机寻找奶龙 →</a>
+    </p>
+  </header>
+
+  <!-- ==================== 大厅 ==================== -->
+  <section id="race-lobby" class="race-panel">
+    <h2>创建房间</h2>
+    <div class="race-form">
+      <label>昵称 <input id="race-name" maxlength="12" placeholder="玩家"></label>
+      <label>难度
+        <select id="race-mode">
+          <option value="known">已知轻重</option>
+          <option value="fixed">未知轻重（一局内固定）</option>
+          <option value="random" selected>未知轻重（每轮随机）</option>
+        </select>
+      </label>
+      <label>球数 <input type="number" id="race-n" value="12" min="3" max="40"></label>
+      <label>人数上限 <input type="number" id="race-max" value="4" min="2" max="8"></label>
+      <label>失败机会 <input type="number" id="race-lives" value="3" min="1" max="5"></label>
+      <label>每轮时限（秒） <input type="number" id="race-seconds" value="300" min="30" max="3600"></label>
+      <button id="race-create" class="dg-primary">创建房间</button>
+    </div>
+
+    <h2>加入房间</h2>
+    <div class="race-form">
+      <label>房间号 <input id="race-join-id" maxlength="6" placeholder="6 位数字"></label>
+      <button id="race-join" class="dg-secondary">按房间号加入</button>
+      <button id="race-refresh" class="dg-secondary">刷新列表</button>
+    </div>
+    <div id="race-list" class="race-list"><p class="dg-empty">正在加载房间列表…</p></div>
+  </section>
+
+  <!-- ==================== 房间 ==================== -->
+  <section id="race-room" class="race-panel" hidden>
+    <div class="race-room-head">
+      <div class="race-room-title">
+        <span class="race-label">房间号</span>
+        <b id="race-room-id" class="race-room-id">------</b>
+        <span id="race-room-status" class="race-badge">等待中</span>
+        <span id="race-self-name" class="race-self-name"></span>
+      </div>
+      <div class="race-room-actions">
+        <span id="race-countdown" class="race-countdown" hidden></span>
+        <button id="race-leave" class="dg-secondary">离开房间</button>
+      </div>
+    </div>
+
+    <div id="race-settings-summary" class="race-summary"></div>
+    <div class="race-players" id="race-players"></div>
+
+    <!-- 房主设置区 -->
+    <div id="race-settings" class="race-settings" hidden>
+      <span class="race-settings-title">房主设置</span>
+      <label>难度
+        <select id="race-set-mode">
+          <option value="known">已知轻重</option>
+          <option value="fixed">未知轻重（一局内固定）</option>
+          <option value="random">未知轻重（每轮随机）</option>
+        </select>
+      </label>
+      <label>球数 <input type="number" id="race-set-n" min="3" max="40"></label>
+      <label>人数上限 <input type="number" id="race-set-max" min="2" max="8"></label>
+      <label>失败机会 <input type="number" id="race-set-lives" min="1" max="5"></label>
+      <label>时限（秒） <input type="number" id="race-set-seconds" min="30" max="3600"></label>
+      <button id="race-set-save" class="dg-secondary">保存设置</button>
+      <button id="race-start" class="dg-primary">开始捕龙</button>
+    </div>
+    <p id="race-wait-tip" class="race-wait-tip" hidden></p>
+
+    <!-- 对局区 -->
+    <div id="race-game" hidden>
+      <section class="dg-status">
+        <span id="race-tip" class="dg-tip"></span>
+        <span class="dg-counter">称量次数：<b id="race-count">0</b></span>
+      </section>
+
+      <p id="race-self-state" class="race-self-state" hidden></p>
+
+      <section class="dg-balance">
+        <div class="dg-scale" id="race-scale">
+          <div class="dg-scale-inner">
+            <div class="dg-beam"></div>
+            <div class="dg-pans">
+              <div class="dg-pan" id="race-pan-left" data-pan="left">
+                <div class="dg-pan-title">左盘</div>
+                <div class="dg-pan-balls" id="race-left-balls"></div>
+              </div>
+              <div class="dg-pan" id="race-pan-right" data-pan="right">
+                <div class="dg-pan-title">右盘</div>
+                <div class="dg-pan-balls" id="race-right-balls"></div>
+              </div>
+            </div>
+          </div>
+          <div class="dg-pivot"></div>
+          <div class="dg-base"></div>
+        </div>
+        <div class="dg-outcome" id="race-outcome">把球拖到左右托盘，两边球数相等后点击“称一次”</div>
+      </section>
+
+      <section class="dg-actions">
+        <button id="race-weigh" disabled>称一次</button>
+        <button id="race-clear" class="dg-secondary">清空秤盘</button>
+        <button id="race-guess" class="dg-primary">确定奶龙</button>
+      </section>
+      <div class="dg-result" id="race-result"></div>
+
+      <section class="dg-pool-section">
+        <h2>球池 <span class="dg-hint">拖动单个球 / 按住空白处滑选多个 / 右键标记“假球·真球·待定”</span></h2>
+        <div class="dg-pool" id="race-pool"></div>
+      </section>
+
+      <section class="dg-log-section">
+        <h2>我的称量记录</h2>
+        <div class="dg-log" id="race-log"><p class="dg-empty">还没有称量记录</p></div>
+      </section>
+    </div>
+
+    <!-- 本轮结算 -->
+    <div id="race-settle" class="race-settle" hidden>
+      <h2>本轮结算</h2>
+      <p id="race-answer" class="race-answer"></p>
+      <div class="race-ranking" id="race-ranking"></div>
+      <p id="race-settle-tip" class="race-wait-tip"></p>
+    </div>
+  </section>
+
+  <div id="race-toast" class="race-toast" hidden></div>
+
+  <script src="js/race-ui.js"></script>
+</body>
+</html>
