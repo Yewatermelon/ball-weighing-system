@@ -357,19 +357,25 @@ function tick(room, deps) {
  *  对外快照
  * ============================================================ */
 
-/** 结算排名：先按找到时间，再按称量次数；未找到者排在后面 */
+/**
+ * 结算排行榜：只统计实际参加本轮的玩家（idle 是结算后加入、等待下一轮的人）。
+ * 找到者按用时升序、称量次数升序排前；未找到者按坚持时长降序排后。
+ * 所有人都给出名次，便于界面展示完整对局结果与竞速用时。
+ */
 function buildRanking(room) {
-  const found = room.players
+  const joined = room.players.filter((p) => p.status !== PLAYER_STATUS.IDLE);
+  const found = joined
     .filter((p) => p.status === PLAYER_STATUS.FOUND)
     .sort((a, b) => a.finishedAt - b.finishedAt || a.weighCount - b.weighCount);
-  const rest = room.players
+  const rest = joined
     .filter((p) => p.status !== PLAYER_STATUS.FOUND)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => b.finishedAt - a.finishedAt || a.name.localeCompare(b.name));
 
   return found.concat(rest).map((p, i) => ({
     id: p.id,
     name: p.name,
-    rank: i < found.length ? i + 1 : null,
+    rank: i + 1,
+    result: p.status === PLAYER_STATUS.FOUND ? 'found' : (p.timedOut ? 'timeout' : 'out'),
     found: p.status === PLAYER_STATUS.FOUND,
     timedOut: !!p.timedOut,
     lives: p.lives,

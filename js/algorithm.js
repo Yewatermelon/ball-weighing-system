@@ -144,8 +144,8 @@ function selectBalancedSubset(signatures, N) {
     if (r) return r;
     order = shuffled(order, rnd);
   }
-  // 兜底（理论上不会到达）：退回全集截断
-  return signatures.slice(0, N);
+  // 搜索失败必须显式报错：截断签名集不保证列平衡，会产出物理上错误的称量方案
+  throw new Error(`无法为 N=${N} 找到严格列平衡的签名子集`);
 }
 
 /**

@@ -1,0 +1,16 @@
+{
+  "name": "ball-weighing-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "多球称量问题求解与寻找奶龙 / 竞速对战演示系统（零第三方依赖）",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/algorithm.test.js && node tests/ui.test.js && node tests/dragon.test.js && node tests/room.test.js && node tests/server.test.js && node tests/demo.test.js",
+    "test:algorithm": "node tests/algorithm.test.js",
+    "test:ui": "node tests/ui.test.js",
+    "test:dragon": "node tests/dragon.test.js",
+    "test:room": "node tests/room.test.js",
+    "test:server": "node tests/server.test.js",
+    "test:demo": "node tests/demo.test.js"
+  }
+}

@@ -39,6 +39,32 @@ function minWeighingsRandom(N) {
 }
 
 /**
+ * 按难度返回理论最少称量次数（供界面“显示理论最少步数”按钮使用）
+ *   known  已知轻重：每次 3 种结果，需区分 N 只球 → 3^k >= N
+ *   fixed  未知轻重固定：需区分 2N 种状态，且每轮两盘球数相等 → (3^k-3)/2 >= N
+ *   random 每轮重抽：方向是噪声，只有“平衡/倾斜”1 bit → 2^k >= N
+ * @param {'known'|'fixed'|'random'} mode
+ * @param {number} N
+ * @returns {number|null} 最少次数；random 且 N=2 时无解返回 null
+ */
+function minWeighingsByMode(mode, N) {
+  if (!Number.isInteger(N) || N < 1) return 0;
+  if (mode === MODES.RANDOM) return minWeighingsRandom(N);
+  if (mode === MODES.KNOWN) {
+    let k = 0;
+    while (Math.pow(3, k) < N) k++;
+    return k;
+  }
+  if (mode === MODES.FIXED) {
+    if (N < 3) return null;
+    let k = 1;
+    while ((Math.pow(3, k) - 3) / 2 < N) k++;
+    return k;
+  }
+  throw new RangeError('mode 必须是 known / fixed / random');
+}
+
+/**
  * 创建一局游戏（含隐藏假球）
  * @param {number} N - 球的总数（N >= 3）
  * @param {{mode?:'known'|'fixed'|'random', fake?:number, heavy?:boolean, rng?:function():number}} [opts]
@@ -297,6 +323,7 @@ if (typeof window !== 'undefined') {
   window.DragonGame = {
     MODES,
     minWeighingsRandom,
+    minWeighingsByMode,
     createGame,
     weigh,
     candidates,
@@ -311,6 +338,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     MODES,
     minWeighingsRandom,
+    minWeighingsByMode,
     createGame,
     weigh,
     candidates,

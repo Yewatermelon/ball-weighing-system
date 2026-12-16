@@ -278,8 +278,11 @@ section('全员结束后统一公布答案与排名');
   assertEq(snapA.result.heavy, null, 'random 难度公布轻重为 null（无法判定）');
   assertEq(snapA.result.ranking[0].id, 'A', '找到者排名第一');
   assertEq(snapA.result.ranking[0].rank, 1, '第一名 rank 为 1');
-  assertEq(snapA.result.ranking[1].rank, null, '未找到者无排名');
+  assertEq(snapA.result.ranking[1].rank, 2, '未找到者排第二');
   assertEq(snapA.result.ranking[1].found, false, '未找到者 found=false');
+  assertEq(snapA.result.ranking[1].result, 'out', '未找到者结果为 out');
+  assertEq(snapA.result.ranking[0].result, 'found', '找到者结果为 found');
+  assert(snapA.result.ranking.every((r) => typeof r.timeMs === 'number'), '排行榜包含每人的用时');
 
   const snapB = Room.serializeRoom(room, 'B', { now: 2500 });
   assertEq(snapB.result.fake, 11, '所有玩家看到同一答案');
@@ -366,6 +369,7 @@ section('结算后仍可加入房间（等待下一轮）');
   assertEq(room.players.length, 3, '人数增加到 3');
   const snap = Room.serializeRoom(room, 'C', { now: 2200 });
   assertEq(snap.self.status, Room.PLAYER_STATUS.IDLE, '新加入者处于 idle');
+  assertEq(snap.result.ranking.length, 2, '排行榜只统计实际参局玩家，排除结算后加入者');
 }
 
 /* ============================================================

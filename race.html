@@ -85,9 +85,10 @@
     <div id="race-game" hidden>
       <section class="dg-status">
         <span id="race-tip" class="dg-tip"></span>
-        <span class="dg-counter">称量次数：<b id="race-count">0</b></span>
+        <span id="race-count-label" class="dg-counter">称量次数：<b id="race-count">0</b></span>
       </section>
 
+      <p id="race-demo-bar" class="race-demo-bar" hidden></p>
       <p id="race-self-state" class="race-self-state" hidden></p>
 
       <section class="dg-balance">
@@ -134,12 +135,19 @@
       <h2>本轮结算</h2>
       <p id="race-answer" class="race-answer"></p>
       <div class="race-ranking" id="race-ranking"></div>
+      <div class="race-settle-actions">
+        <button id="race-demo-start" class="dg-primary">演示最少称量方案</button>
+        <button id="race-demo-stop" class="dg-secondary" hidden>结束演示</button>
+      </div>
       <p id="race-settle-tip" class="race-wait-tip"></p>
     </div>
   </section>
 
   <div id="race-toast" class="race-toast" hidden></div>
 
+  <script src="js/algorithm.js"></script>
+  <script src="js/dragon.js"></script>
+  <script src="js/demo.js"></script>
   <script src="js/race-ui.js"></script>
 </body>
 </html>

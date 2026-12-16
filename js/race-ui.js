@@ -71,6 +71,8 @@ const RaceUI = (function () {
     timer: null,
     remain: 0,
     listTimer: null,
+    demo: null,       // 结算后的最优方案演示状态
+    demoTimer: null,
   };
 
   let els = {};
@@ -120,7 +122,9 @@ const RaceUI = (function () {
 
       game: document.getElementById('race-game'),
       tip: document.getElementById('race-tip'),
+      countLabel: document.getElementById('race-count-label'),
       count: document.getElementById('race-count'),
+      demoBar: document.getElementById('race-demo-bar'),
       selfState: document.getElementById('race-self-state'),
       scale: document.getElementById('race-scale'),
       panLeft: document.getElementById('race-pan-left'),
@@ -138,6 +142,8 @@ const RaceUI = (function () {
       settle: document.getElementById('race-settle'),
       answer: document.getElementById('race-answer'),
       ranking: document.getElementById('race-ranking'),
+      demoStart: document.getElementById('race-demo-start'),
+      demoStop: document.getElementById('race-demo-stop'),
       settleTip: document.getElementById('race-settle-tip'),
     };
 
@@ -158,6 +164,8 @@ const RaceUI = (function () {
     els.weighBtn.addEventListener('click', doWeigh);
     els.clearBtn.addEventListener('click', clearPans);
     els.guessBtn.addEventListener('click', doGuess);
+    els.demoStart.addEventListener('click', startDemo);
+    els.demoStop.addEventListener('click', () => { stopDemo(); renderAll(); });
 
     els.pool.addEventListener('pointerdown', onPoolPointerDown);
     window.addEventListener('resize', () => { if (S.room) renderBoard(); });
@@ -422,6 +430,7 @@ const RaceUI = (function () {
   }
 
   function resetToLobby() {
+    stopDemo();
     disconnect();
     S.room = null;
     S.roomId = null;
@@ -444,6 +453,8 @@ const RaceUI = (function () {
    * ============================================================ */
   function applyState(room) {
     const key = room.round + ':' + room.settings.N;
+    // 新的一轮开始：若还在看上一轮演示，先退出演示再重置棋盘
+    if (key !== S.boardKey && S.demo) stopDemo();
     if (key !== S.boardKey) {
       S.boardKey = key;
       S.N = room.settings.N;
@@ -539,6 +550,16 @@ const RaceUI = (function () {
   }
 
   function renderGame(room) {
+    // 演示期间锁定对局区，避免 SSE 刷新把演示摆好的球冲掉
+    if (S.demo) {
+      els.game.hidden = false;
+      els.weighBtn.disabled = true;
+      els.clearBtn.disabled = true;
+      els.guessBtn.disabled = true;
+      if (!drag && !marquee) renderBoard();
+      return;
+    }
+
     const running = room.status === 'running';
     els.game.hidden = !running;
     if (!running) return;
@@ -575,6 +596,108 @@ const RaceUI = (function () {
     return '未知轻重：每次称量前轻重重新随机，倾斜方向不可信，只有“是否平衡”携带信息';
   }
 
+  /* ============================================================
+   *  结算后的最少称量方案演示
+   * ============================================================ */
+  function startDemo() {
+    const room = S.room;
+    const result = room && room.result;
+    if (!result) return;
+
+    let plan;
+    try {
+      plan = window.BallDemo.buildPlan(
+        room.settings.N,
+        result.mode,
+        result.fake,
+        result.heavy,
+        Math.random
+      );
+    } catch (e) {
+      toast('演示方案构造失败：' + (e.message || e));
+      return;
+    }
+    plan.fake = result.fake;
+
+    S.demo = {
+      plan,
+      step: -1,
+      savedPlacement: S.placement.slice(),
+      savedMarks: S.marks.slice(),
+      savedSelection: Array.from(S.selection),
+      savedOutcome: els.outcome.textContent,
+    };
+    S.selection.clear();
+    S.marks.fill('pending');
+
+    els.game.hidden = false;
+    els.demoBar.hidden = false;
+    els.demoStart.hidden = true;
+    els.demoStop.hidden = false;
+    els.countLabel.textContent = '演示进度：';
+    els.tip.textContent = '演示模式：系统按本难度的最优方案逐步称量，看完后点“结束演示”返回。';
+    setTilt(0);
+    nextDemoStep();
+  }
+
+  function nextDemoStep() {
+    if (!S.demo) return;
+    clearTimeout(S.demoTimer);
+    const d = S.demo;
+    const plan = d.plan;
+    d.step += 1;
+
+    if (d.step >= plan.steps.length) {
+      S.placement.fill('pool');
+      renderBoard();
+      setTilt(0);
+      els.count.textContent = `${plan.steps.length} / ${plan.steps.length}`;
+      els.outcome.textContent = `演示完成：第 ${plan.fake + 1} 号就是奶龙，共 ${plan.steps.length} 次称量。`;
+      els.demoBar.textContent =
+        `演示完成 · ${MODE_TEXT[plan.mode] || plan.mode} · 理论上限 ${plan.bound} 次 · 本局实际 ${plan.steps.length} 次`;
+      return;
+    }
+
+    const s = plan.steps[d.step];
+    S.placement.fill('pool');
+    s.left.forEach((b) => { S.placement[b] = 'left'; });
+    s.right.forEach((b) => { S.placement[b] = 'right'; });
+    renderBoard();
+    setTilt(s.outcome);
+    els.count.textContent = `${d.step + 1} / ${plan.steps.length}`;
+    els.outcome.textContent =
+      `演示第 ${d.step + 1} 次：左 ${formatBalls(s.left)} / 右 ${formatBalls(s.right)} → ${OUTCOME_TEXT[s.outcome]}`;
+    els.demoBar.textContent =
+      `最优方案演示 · 第 ${d.step + 1}/${plan.steps.length} 步 · 结果：${OUTCOME_TEXT[s.outcome]}`;
+
+    S.demoTimer = setTimeout(() => {
+      if (!S.demo) return;
+      setTilt(0);
+      nextDemoStep();
+    }, 1100);
+  }
+
+  function stopDemo() {
+    clearTimeout(S.demoTimer);
+    S.demoTimer = null;
+    if (!S.demo) return;
+    const d = S.demo;
+    S.demo = null;
+    S.placement = d.savedPlacement.slice();
+    S.marks = d.savedMarks.slice();
+    S.selection = new Set(d.savedSelection);
+    setTilt(0);
+    els.demoBar.hidden = true;
+    els.demoStart.hidden = false;
+    els.demoStop.hidden = true;
+    els.countLabel.textContent = '称量次数：';
+    els.outcome.textContent = d.savedOutcome;
+  }
+
+  function formatBalls(arr) {
+    return arr.length ? arr.map((i) => i + 1).join('、') : '—';
+  }
+
   function renderSettle(room) {
     const show = room.status === 'settled' && !!room.result;
     els.settle.hidden = !show;
@@ -587,31 +710,46 @@ const RaceUI = (function () {
     els.answer.innerHTML = `奶龙是第 <b>${result.fake + 1}</b> 号${weight}`;
 
     els.ranking.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'race-rank-item race-rank-head';
+    ['名次', '玩家', '对局结果', '称量次数', '竞速用时', '剩余机会'].forEach((text) => {
+      const cell = document.createElement('span');
+      cell.textContent = text;
+      head.appendChild(cell);
+    });
+    els.ranking.appendChild(head);
+
+    const RESULT_TEXT = { found: '已找到奶龙', out: '机会用尽', timeout: '超时未找到' };
     result.ranking.forEach((r) => {
       const row = document.createElement('div');
-      row.className = 'race-rank-item' + (r.rank ? ' is-found' : '');
+      row.className = 'race-rank-item' + (r.found ? ' is-found' : '');
 
       const no = document.createElement('span');
       no.className = 'race-rank-no';
-      no.textContent = r.rank ? `第 ${r.rank} 名` : '未完成';
+      no.textContent = `第 ${r.rank} 名`;
 
       const name = document.createElement('span');
       name.className = 'race-rank-name';
-      name.textContent = r.name;
+      name.textContent = r.name + (r.id === S.playerId ? '（我）' : '');
 
-      const info = document.createElement('span');
-      info.className = 'race-rank-info';
-      if (r.found) {
-        info.textContent = `称量 ${r.weighCount} 次 · 用时 ${(r.timeMs / 1000).toFixed(1)} 秒`;
-      } else if (r.timedOut) {
-        info.textContent = '超时未找到';
-      } else {
-        info.textContent = '失败机会用尽';
-      }
+      const resultText = document.createElement('span');
+      resultText.textContent = RESULT_TEXT[r.result] || (r.found ? '已找到奶龙' : '未找到');
+
+      const weigh = document.createElement('span');
+      weigh.textContent = `${r.weighCount} 次`;
+
+      const time = document.createElement('span');
+      time.textContent = `${(r.timeMs / 1000).toFixed(1)} 秒`;
+
+      const lives = document.createElement('span');
+      lives.textContent = `${r.lives} 次`;
 
       row.appendChild(no);
       row.appendChild(name);
-      row.appendChild(info);
+      row.appendChild(resultText);
+      row.appendChild(weigh);
+      row.appendChild(time);
+      row.appendChild(lives);
       els.ranking.appendChild(row);
     });
 
@@ -670,7 +808,7 @@ const RaceUI = (function () {
     if (S.selection.has(i)) el.classList.add('selected');
 
     const self = S.room && S.room.self;
-    if (self && self.status === 'found' && self.guess === i) el.classList.add('dg-answer');
+    if (!S.demo && self && self.status === 'found' && self.guess === i) el.classList.add('dg-answer');
 
     el.addEventListener('pointerdown', (e) => onChipPointerDown(e, i));
     el.addEventListener('contextmenu', (e) => e.preventDefault());

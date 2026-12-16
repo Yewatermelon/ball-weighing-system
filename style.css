@@ -441,6 +441,23 @@ button:disabled:hover { background: #4a5568; }
 .race-rank-no { min-width: 64px; font-weight: bold; color: #ffeb3b; }
 .race-rank-name { font-weight: bold; }
 .race-rank-info { margin-left: auto; font-size: 13px; color: #cfe0ff; }
+.race-rank-head, .race-rank-item {
+  display: grid;
+  grid-template-columns: 70px minmax(96px, 1fr) 104px 78px 80px 70px;
+  align-items: center;
+  gap: 10px;
+}
+.race-rank-head {
+  padding: 6px 14px; font-size: 12px; color: #9fb4d8;
+  background: transparent;
+}
+.race-rank-no { min-width: 0; }
+.race-rank-head span { font-weight: normal; }
+.race-settle-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 8px; }
+.race-demo-bar {
+  padding: 8px 14px; border-radius: 8px; font-size: 13px;
+  background: rgba(255, 193, 7, 0.16); color: #ffe0b2;
+}
 
 .race-toast {
   position: fixed; left: 50%; bottom: 36px; z-index: 1000;
@@ -452,3 +469,8 @@ button:disabled:hover { background: #4a5568; }
   pointer-events: none;
 }
 .race-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 720px) {
+  .race-rank-head { display: none; }
+  .race-rank-item { grid-template-columns: 1fr 1fr; }
+}

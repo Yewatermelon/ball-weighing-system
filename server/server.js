@@ -120,12 +120,35 @@ function broadcast(roomId) {
  *  静态资源
  * ============================================================ */
 
-function serveStatic(req, res, pathname) {
-  let rel = decodeURIComponent(pathname);
+/**
+ * 解析并校验静态资源路径（纯函数，便于单测）
+ * 注意：不能用 startsWith(ROOT) 判断越界——
+ * ".../ball-weighing-system-evil/x" 也以 ".../ball-weighing-system" 为前缀。
+ */
+function resolveStaticPath(root, pathname) {
+  let rel;
+  try {
+    rel = decodeURIComponent(pathname);
+  } catch (e) {
+    return { ok: false, status: 400, error: 'bad-uri' };
+  }
+  if (rel.indexOf('\0') !== -1) return { ok: false, status: 400, error: 'bad-uri' };
   if (rel === '/' || rel === '') rel = '/index.html';
 
-  const file = path.normalize(path.join(ROOT, rel));
-  if (!file.startsWith(ROOT)) return sendText(res, 403, 'Forbidden');
+  const file = path.normalize(path.join(root, rel));
+  const relative = path.relative(root, file);
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
+    return { ok: false, status: 403, error: 'forbidden' };
+  }
+  return { ok: true, file };
+}
+
+function serveStatic(req, res, pathname) {
+  const resolved = resolveStaticPath(ROOT, pathname);
+  if (!resolved.ok) {
+    return sendText(res, resolved.status, resolved.status === 403 ? 'Forbidden' : 'Bad Request');
+  }
+  const file = resolved.file;
 
   fs.readFile(file, (err, buf) => {
     if (err) return sendText(res, 404, 'Not Found');
@@ -405,17 +428,21 @@ const pingTimer = setInterval(() => {
 }, 15000);
 pingTimer.unref();
 
-server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE') {
-    console.error(`端口 ${PORT} 已被占用：可能已经有一个服务在运行。`);
-    console.error(`可直接访问 http://localhost:${PORT}/race.html`);
-    console.error('或改用其他端口启动（PowerShell）：$env:PORT=3001; node server/server.js');
-    process.exit(1);
-  }
-  throw err;
-});
+if (require.main === module) {
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`端口 ${PORT} 已被占用：可能已经有一个服务在运行。`);
+      console.error(`可直接访问 http://localhost:${PORT}/race.html`);
+      console.error('或改用其他端口启动（PowerShell）：$env:PORT=3001; node server/server.js');
+      process.exit(1);
+    }
+    throw err;
+  });
 
-server.listen(PORT, () => {
-  console.log(`竞速寻找奶龙服务已启动：http://localhost:${PORT}/race.html`);
-  console.log(`（大厅列表接口：http://localhost:${PORT}/api/rooms）`);
-});
+  server.listen(PORT, () => {
+    console.log(`竞速寻找奶龙服务已启动：http://localhost:${PORT}/race.html`);
+    console.log(`（大厅列表接口：http://localhost:${PORT}/api/rooms）`);
+  });
+}
+
+module.exports = { resolveStaticPath, server, rooms };

@@ -19,6 +19,7 @@
 
 const {
   minWeighingsRandom,
+  minWeighingsByMode,
   createGame,
   weigh,
   candidates,
@@ -367,6 +368,16 @@ assertEq(settle(createGame(5, { mode: 'random', fake: 2 }), 2).heavy, null, 'ran
   }
   assert(ok, 'known 难度任意称量序列下真球始终留在候选集中');
 }
+
+section('minWeighingsByMode —— 三难度理论下界');
+assertEq(minWeighingsByMode('known', 12), 3, '已知轻重 12 球需 3 次');
+assertEq(minWeighingsByMode('known', 3), 1, '已知轻重 3 球需 1 次');
+assertEq(minWeighingsByMode('known', 9), 2, '已知轻重 9 球需 2 次（注意浮点取整陷阱）');
+assertEq(minWeighingsByMode('fixed', 12), 3, '固定轻重 12 球需 3 次');
+assertEq(minWeighingsByMode('fixed', 13), 4, '固定轻重 13 球需 4 次');
+assertEq(minWeighingsByMode('random', 12), 4, '每轮随机 12 球需 4 次');
+assertEq(minWeighingsByMode('random', 8), 3, '每轮随机 8 球需 3 次');
+assertEq(minWeighingsByMode('random', 2), null, '每轮随机 2 球无解');
 
 /* ---------- 汇总 ---------- */
 console.log(`\n${'='.repeat(50)}`);

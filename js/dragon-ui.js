@@ -3,8 +3,8 @@
  *
  * 依赖：js/dragon.js 暴露的 window.DragonGame
  * 依赖的 DOM（见 dragon.html）：
- *   #dg-mode #dg-n #dg-random-n #dg-new
- *   #dg-difficulty-tip #dg-count
+ *   #dg-mode #dg-n #dg-random-n #dg-new #dg-bound
+ *   #dg-difficulty-tip #dg-bound-tip #dg-count
  *   #dg-scale #dg-pan-left #dg-pan-right #dg-left-balls #dg-right-balls #dg-outcome
  *   #dg-weigh #dg-clear #dg-guess #dg-result
  *   #dg-pool #dg-log
@@ -30,6 +30,11 @@ const DragonUI = (function () {
     unbalanced: '两边球数必须相等才能称量',
   };
   const MARK_CYCLE = ['pending', 'fake', 'real'];
+  const MODE_LABELS = {
+    known: '已知轻重',
+    fixed: '未知轻重（固定）',
+    random: '未知轻重（每轮随机）',
+  };
 
   const state = {
     game: null,
@@ -54,7 +59,9 @@ const DragonUI = (function () {
       nInput: document.getElementById('dg-n'),
       randomN: document.getElementById('dg-random-n'),
       newBtn: document.getElementById('dg-new'),
+      boundBtn: document.getElementById('dg-bound'),
       tip: document.getElementById('dg-difficulty-tip'),
+      boundTip: document.getElementById('dg-bound-tip'),
       count: document.getElementById('dg-count'),
       scale: document.getElementById('dg-scale'),
       panLeft: document.getElementById('dg-pan-left'),
@@ -71,6 +78,7 @@ const DragonUI = (function () {
     };
 
     els.newBtn.addEventListener('click', newGame);
+    els.boundBtn.addEventListener('click', showTheoryBound);
     els.weighBtn.addEventListener('click', doWeigh);
     els.clearBtn.addEventListener('click', clearPans);
     els.guessBtn.addEventListener('click', doGuess);
@@ -99,6 +107,7 @@ const DragonUI = (function () {
     state.answer = -1;
 
     els.log.innerHTML = '<p class="dg-empty">还没有称量记录</p>';
+    els.boundTip.textContent = '';
     els.result.className = 'dg-result';
     els.result.innerHTML = '';
     els.outcome.textContent = '把球拖到左右托盘，两边球数相等后点击“称一次”';
@@ -122,6 +131,17 @@ const DragonUI = (function () {
     }
     if (g && els.mode.value !== g.mode) text += '（当前局难度未变，点“开始新一局”后生效）';
     els.tip.textContent = text;
+  }
+
+  /** 显示当前难度、当前球数下的理论最少称量次数（不影响本局进程） */
+  function showTheoryBound() {
+    const g = state.game;
+    if (!g) return hint('请先开始新一局');
+    const k = Game.minWeighingsByMode(g.mode, g.N);
+    const label = MODE_LABELS[g.mode] || g.mode;
+    els.boundTip.textContent = k === null
+      ? `${label} · ${g.N} 球：该配置无解（2 球无法判定）`
+      : `${label} · ${g.N} 球：理论最少 ${k} 次称量`;
   }
 
   /* ---------- 渲染 ---------- */

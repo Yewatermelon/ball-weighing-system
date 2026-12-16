@@ -22,6 +22,7 @@ build/
 # 本地工具/预览产物
 .trae-html-share-packages/
 .screenshots/
+.workbuddy/
 
 # System files
 *.lnk
