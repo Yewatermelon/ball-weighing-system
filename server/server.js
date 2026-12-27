@@ -338,7 +338,7 @@ async function handleApi(req, res, url) {
   }
 
   if (pathname === '/api/health') {
-    return sendJson(res, 200, { ok: true, rooms: rooms.size });
+    return sendJson(res, 200, { ok: true, app: 'ball-weighing-system', rooms: rooms.size });
   }
 
   const m = ROOM_ROUTE.exec(pathname);

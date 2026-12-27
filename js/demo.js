@@ -7,7 +7,7 @@
  *
  * 三档难度分别用各自的最优策略：
  *   known  已知轻重：3^k >= N，签名取 ± 对 + 全零向量，天然列平衡
- *   fixed  未知轻重固定：三进制签名法，(3^k-3)/2 >= N
+ *   fixed  未知轻重固定：只定位球号，(3^k-1)/2 >= N
  *   random 每轮重抽：复用 dragon.js 的 autoSolve，ceil(log2 N) 步
  */
 
@@ -48,14 +48,20 @@ const BallDemo = (function () {
     };
   }
 
+  function buildFixedSignatures(N, k) {
+    const full = Algo.buildSignatures(k);
+    // 仅定位球号时，全程平衡可唯一指向从未上秤的最后一球。
+    // 方案与隐藏球无关，普通求解仍使用非零签名判定轻重。
+    if (N === full.length + 1) return [...full, new Array(k).fill(0)];
+    return Algo.selectBalancedSubset(full, N);
+  }
+
   /** known / fixed：用签名矩阵生成方案，再按隐藏奶龙算出每步结果 */
   function buildSignaturePlan(N, mode, fake, heavy) {
-    const k = mode === 'known'
-      ? Dragon.minWeighingsByMode('known', N)
-      : Algo.minWeighings(N);
+    const k = Dragon.minWeighingsByMode(mode, N);
     const sigs = mode === 'known'
       ? buildKnownSignatures(N, k)
-      : Algo.selectBalancedSubset(Algo.buildSignatures(k), N);
+      : buildFixedSignatures(N, k);
     if (!sigs || sigs.length !== N) throw new Error('签名集构造失败');
 
     const weighings = Algo.getWeighings(sigs);

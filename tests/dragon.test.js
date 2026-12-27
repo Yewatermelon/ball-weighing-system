@@ -374,7 +374,9 @@ assertEq(minWeighingsByMode('known', 12), 3, '已知轻重 12 球需 3 次');
 assertEq(minWeighingsByMode('known', 3), 1, '已知轻重 3 球需 1 次');
 assertEq(minWeighingsByMode('known', 9), 2, '已知轻重 9 球需 2 次（注意浮点取整陷阱）');
 assertEq(minWeighingsByMode('fixed', 12), 3, '固定轻重 12 球需 3 次');
-assertEq(minWeighingsByMode('fixed', 13), 4, '固定轻重 13 球需 4 次');
+for (const [n, k] of [[3, 2], [4, 2], [5, 3], [13, 3], [14, 4], [40, 4]]) {
+  assertEq(minWeighingsByMode('fixed', n), k, `固定轻重 ${n} 球只定位球号需 ${k} 次`);
+}
 assertEq(minWeighingsByMode('random', 12), 4, '每轮随机 12 球需 4 次');
 assertEq(minWeighingsByMode('random', 8), 3, '每轮随机 8 球需 3 次');
 assertEq(minWeighingsByMode('random', 2), null, '每轮随机 2 球无解');

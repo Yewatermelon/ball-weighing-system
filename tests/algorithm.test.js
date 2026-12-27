@@ -2,7 +2,7 @@
  * algorithm.test.js —— 算法模块单元测试
  * 负责人：开发A（算法工程师）
  *
- * 测试对象：js/algorithm.js 暴露的 5 个 API（见 docs/api-contract.md）
+ * 测试对象：js/algorithm.js 暴露的 6 个 API（见 docs/api-contract.md）
  * 运行方式（无测试框架，零依赖）：
  *   node tests/algorithm.test.js
  *
@@ -28,6 +28,7 @@ const {
   selectBalancedSubset,
   getWeighings,
   solve,
+  analyzePrefix,
 } = require('../js/algorithm.js');
 
 /* ---------- 极简测试框架 ---------- */
@@ -324,6 +325,35 @@ for (const N of [10, 11, 37, 38, 119, 200, 361, 362]) {
   assertEq(solve(sub, [1, 0, -2]), null, 'outcomes 含非法值 -2 返回 null');
   assertEq(solve([], [1, 0]), null, '空签名矩阵返回 null');
 }
+
+section('8. analyzePrefix —— 逐步排除与轻重推断');
+for (const n of [3, 4, 12, 13, 39, 40, 120]) {
+  const sigs = selectBalancedSubset(buildSignatures(minWeighings(n)), n);
+  const pans = getWeighings(sigs);
+  // 用实际盘面独立计算偏重、偏轻的结果，逐一核对每个前缀。
+  const predictions = sigs.map((_, i) => pans.map(w =>
+    w.left.includes(i) ? 1 : w.right.includes(i) ? -1 : 0));
+  const valid = predictions.every((row, i) => [1, -1].every(direction => {
+    const results = row.map(v => direction * v);
+    const totals = [];
+    for (let t = 0; t <= results.length; t++) {
+      const prefix = results.slice(0, t);
+      const { states, counts } = analyzePrefix(sigs, prefix);
+      let total = 0;
+      for (let b = 0; b < n; b++) {
+        const h = prefix.every((v, j) => predictions[b][j] === v);
+        const l = prefix.every((v, j) => -predictions[b][j] === v);
+        total += Number(h) + Number(l);
+        if (states[b] !== (h && l ? 'pending' : h ? 'heavy' : l ? 'light' : 'real')) return false;
+      }
+      totals.push(total);
+      if (counts.join() !== totals.join() || states[i] === 'real') return false;
+    }
+    return totals[0] === 2 * n && totals[totals.length - 1] === 1;
+  }));
+  assert(valid, `${n} 球全部轻重组合的逐步推理正确`);
+}
+assertEq(analyzePrefix(buildSignatures(3), [0, 0, 0]).counts.join(), '24,8,2,0', '矛盾时可能数归零');
 
 /* ---------- 汇总 ---------- */
 console.log(`\n${'='.repeat(50)}`);

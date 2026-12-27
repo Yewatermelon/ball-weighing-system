@@ -143,7 +143,7 @@ function createRoom(opts) {
     round: 0,
     settings: norm.settings,
     players: [host],
-    game: null,        // { N, mode, fake, heavy }，服务端私有
+    game: null,        // 本轮的设置快照和隐藏答案
     startedAt: 0,
     deadline: 0,
     settledAt: 0,
@@ -196,10 +196,10 @@ function leaveRoom(room, playerId, deps) {
   return { ok: true, closed, hostChanged, settled };
 }
 
-/** 房主修改设置：仅等待阶段可改 */
+/** 房主可在等待或结算时配置下一轮，进行中的对局锁定设置。 */
 function setSettings(room, playerId, patch) {
   if (!isHost(room, playerId)) return { ok: false, error: 'not-host' };
-  if (room.status !== STATUS.WAITING) return { ok: false, error: 'already-started' };
+  if (room.status === STATUS.RUNNING) return { ok: false, error: 'already-started' };
 
   const norm = normalizeSettings(patch, room.settings);
   if (!norm.ok) return { ok: false, error: norm.error };
@@ -226,7 +226,10 @@ function startRound(room, playerId, deps) {
   });
 
   room.round += 1;
-  room.game = { N: game.N, mode: game.mode, fake: game.fake, heavy: game.heavy };
+  room.game = {
+    N: game.N, mode: game.mode, fake: game.fake, heavy: game.heavy,
+    settings: { ...room.settings },
+  };
   room.startedAt = now;
   room.deadline = now + room.settings.roundSeconds * 1000;
   room.settledAt = 0;
@@ -428,6 +431,7 @@ function serializeRoom(room, viewerId, deps) {
       : null,
     result: reveal
       ? {
+          settings: { ...room.game.settings },
           fake: room.game.fake,
           heavy: room.game.mode === 'random' ? null : room.game.heavy,
           mode: room.game.mode,

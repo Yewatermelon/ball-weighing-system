@@ -32,7 +32,7 @@ const DragonUI = (function () {
   const MARK_CYCLE = ['pending', 'fake', 'real'];
   const MODE_LABELS = {
     known: '已知轻重',
-    fixed: '未知轻重（固定）',
+    fixed: '未知轻重（固定，只找球号）',
     random: '未知轻重（每轮随机）',
   };
 
@@ -90,10 +90,11 @@ const DragonUI = (function () {
 
   /* ---------- 开局 ---------- */
   function newGame() {
-    let n = parseInt(els.nInput.value, 10);
-    if (els.randomN.checked) n = 6 + Math.floor(Math.random() * 15); // 6..20
-    if (!Number.isInteger(n) || n < 3) return hint('球数至少为 3');
-    n = Math.min(n, 40);
+    const random = els.randomN.checked;
+    const n = random ? 6 + Math.floor(Math.random() * 15) : Number(els.nInput.value);
+    if (!random && (!/^\d+$/.test(els.nInput.value) || n < 3 || n > 40)) {
+      return hint('请用数字输入 3～40 之间的整数球数');
+    }
 
     const mode = els.mode.value;
     state.game = Game.createGame(n, { mode });
@@ -152,23 +153,11 @@ const DragonUI = (function () {
     els.count.textContent = state.count;
     els.weighBtn.disabled = state.busy || state.finished || !canWeigh();
     els.clearBtn.disabled = state.busy || state.finished;
-    els.guessBtn.disabled = !state.game || state.finished;
+    els.guessBtn.disabled = !state.game || state.busy || state.finished;
   }
 
   function renderChips(container, where) {
-    container.innerHTML = '';
-    let any = false;
-    for (let i = 0; i < state.N; i++) {
-      if (state.placement[i] !== where) continue;
-      any = true;
-      container.appendChild(makeChip(i));
-    }
-    if (!any && where !== 'pool') {
-      const tip = document.createElement('span');
-      tip.className = 'dg-pan-empty';
-      tip.textContent = '拖球到这里';
-      container.appendChild(tip);
-    }
+    GameBoard.renderChips(container, where, state.placement, makeChip);
   }
 
   function makeChip(i) {
@@ -363,7 +352,9 @@ const DragonUI = (function () {
     addLog(left, right, res.outcome);
     render();
 
+    const currentGame = state.game;
     setTimeout(() => {
+      if (currentGame !== state.game) return;
       left.concat(right).forEach((b) => { state.placement[b] = 'pool'; });
       state.busy = false;
       setTilt(0);
@@ -390,6 +381,7 @@ const DragonUI = (function () {
       `<span class="pan-right">右：${right.map((i) => i + 1).join(',') || '—'}</span>` +
       `<b>${OUTCOME_TEXT[outcome]}</b>`;
     els.log.appendChild(item);
+    els.log.scrollTop = els.log.scrollHeight;
   }
 
   /* ---------- 结算 ---------- */

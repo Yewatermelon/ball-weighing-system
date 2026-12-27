@@ -138,6 +138,7 @@ const RaceUI = (function () {
       clearBtn: document.getElementById('race-clear'),
       guessBtn: document.getElementById('race-guess'),
       log: document.getElementById('race-log'),
+      logTitle: document.getElementById('race-log-title'),
 
       settle: document.getElementById('race-settle'),
       answer: document.getElementById('race-answer'),
@@ -452,12 +453,14 @@ const RaceUI = (function () {
    *  状态应用与渲染
    * ============================================================ */
   function applyState(room) {
-    const key = room.round + ':' + room.settings.N;
+    // 结算后可编辑下一轮，棋盘和回放始终使用刚结束的那一轮。
+    const boardSettings = room.result ? room.result.settings : room.settings;
+    const key = room.round + ':' + boardSettings.N;
     // 新的一轮开始：若还在看上一轮演示，先退出演示再重置棋盘
     if (key !== S.boardKey && S.demo) stopDemo();
     if (key !== S.boardKey) {
       S.boardKey = key;
-      S.N = room.settings.N;
+      S.N = boardSettings.N;
       S.placement = new Array(S.N).fill('pool');
       S.marks = new Array(S.N).fill('pending');
       S.selection.clear();
@@ -494,6 +497,7 @@ const RaceUI = (function () {
   function renderSummary(room) {
     const s = room.settings;
     els.summary.textContent =
+      (room.result ? '下一轮 · ' : '') +
       `难度：${MODE_TEXT[s.mode] || s.mode} · ${s.N} 球 · 失败机会 ${s.lives} 次 · ` +
       `每轮 ${s.roundSeconds} 秒 · ${room.players.length}/${s.maxPlayers} 人`;
   }
@@ -515,7 +519,7 @@ const RaceUI = (function () {
       const info = document.createElement('span');
       info.className = 'race-player-info';
       if (p.status !== 'idle') {
-        const max = room.settings.lives;
+        const max = room.result ? room.result.settings.lives : room.settings.lives;
         info.textContent = `机会 ${'♥'.repeat(p.lives)}${'♡'.repeat(Math.max(0, max - p.lives))} · 称量 ${p.weighCount} 次`;
       }
 
@@ -528,7 +532,7 @@ const RaceUI = (function () {
 
   function renderSettings(room) {
     const host = room.hostId === S.playerId;
-    const editable = host && room.status !== 'running';
+    const editable = host && (room.status === 'waiting' || room.status === 'settled');
     els.settings.hidden = !editable;
     if (editable) {
       syncInput(els.setMode, room.settings.mode);
@@ -582,7 +586,7 @@ const RaceUI = (function () {
     els.guessBtn.disabled = !playable;
 
     if (!drag && !marquee) renderBoard();
-    renderLog(room);
+    renderLog(self ? self.history : []);
   }
 
   function modeTip(room) {
@@ -607,7 +611,7 @@ const RaceUI = (function () {
     let plan;
     try {
       plan = window.BallDemo.buildPlan(
-        room.settings.N,
+        result.settings.N,
         result.mode,
         result.fake,
         result.heavy,
@@ -631,6 +635,10 @@ const RaceUI = (function () {
     S.marks.fill('pending');
 
     els.game.hidden = false;
+    els.game.classList.add('is-demo');
+    els.logTitle.textContent = '演示记录';
+    els.toast.hidden = true;
+    els.selfState.hidden = true;
     els.demoBar.hidden = false;
     els.demoStart.hidden = true;
     els.demoStop.hidden = false;
@@ -638,6 +646,7 @@ const RaceUI = (function () {
     els.tip.textContent = '演示模式：系统按本难度的最优方案逐步称量，看完后点“结束演示”返回。';
     setTilt(0);
     nextDemoStep();
+    els.game.scrollIntoView({ block: 'nearest' });
   }
 
   function nextDemoStep() {
@@ -659,6 +668,7 @@ const RaceUI = (function () {
     }
 
     const s = plan.steps[d.step];
+    renderLog(plan.steps.slice(0, d.step + 1));
     S.placement.fill('pool');
     s.left.forEach((b) => { S.placement[b] = 'left'; });
     s.right.forEach((b) => { S.placement[b] = 'right'; });
@@ -688,6 +698,8 @@ const RaceUI = (function () {
     S.selection = new Set(d.savedSelection);
     setTilt(0);
     els.demoBar.hidden = true;
+    els.game.classList.remove('is-demo');
+    els.logTitle.textContent = '我的称量记录';
     els.demoStart.hidden = false;
     els.demoStop.hidden = true;
     els.countLabel.textContent = '称量次数：';
@@ -707,7 +719,7 @@ const RaceUI = (function () {
     const weight = result.mode === 'random'
       ? '（该难度轻重每轮随机，无法判定轻重）'
       : `，奶龙${result.heavy ? '偏重' : '偏轻'}`;
-    els.answer.innerHTML = `奶龙是第 <b>${result.fake + 1}</b> 号${weight}`;
+    els.answer.innerHTML = `${MODE_TEXT[result.mode]} · ${result.settings.N} 球 · 奶龙是第 <b>${result.fake + 1}</b> 号${weight}`;
 
     els.ranking.innerHTML = '';
     const head = document.createElement('div');
@@ -781,19 +793,7 @@ const RaceUI = (function () {
   }
 
   function renderChips(container, where) {
-    container.innerHTML = '';
-    let any = false;
-    for (let i = 0; i < S.N; i++) {
-      if (S.placement[i] !== where) continue;
-      any = true;
-      container.appendChild(makeChip(i));
-    }
-    if (!any && where !== 'pool') {
-      const tip = document.createElement('span');
-      tip.className = 'dg-pan-empty';
-      tip.textContent = '拖球到这里';
-      container.appendChild(tip);
-    }
+    GameBoard.renderChips(container, where, S.placement, makeChip);
   }
 
   function makeChip(i) {
@@ -1062,7 +1062,7 @@ const RaceUI = (function () {
           roundSeconds: Number(els.setSeconds.value),
         },
       });
-      toast('设置已保存');
+      toast(room.status === 'settled' ? '下一轮设置已保存' : '设置已保存');
     } catch (e) {
       toast(errText(e));
     }
@@ -1084,8 +1084,7 @@ const RaceUI = (function () {
     if (els.guessBtn) els.guessBtn.disabled = !playable;
   }
 
-  function renderLog(room) {
-    const history = room.self ? room.self.history : [];
+  function renderLog(history) {
     if (!history.length) {
       els.log.innerHTML = '<p class="dg-empty">还没有称量记录</p>';
       return;
@@ -1101,6 +1100,7 @@ const RaceUI = (function () {
         `<b>${OUTCOME_TEXT[h.outcome]}</b>`;
       els.log.appendChild(item);
     });
+    els.log.scrollTop = els.log.scrollHeight;
   }
 
   /* ============================================================

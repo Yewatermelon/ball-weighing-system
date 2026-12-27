@@ -1,0 +1,111 @@
+/* 求解页 */
+.modes, #auto-settings, #case-options, .remaining, .playback, #feedback-buttons, summary {
+  display: flex; align-items: center; gap: 10px;
+}
+.modes { background: #edf2fa; border-radius: 10px; padding: 4px; gap: 2px; }
+.mode-btn { background: transparent; border: 0; color: var(--soft); padding: 6px 18px; }
+.mode-btn.active { background: white; color: var(--blue); box-shadow: 0 2px 5px #243f671a; }
+summary { font-size: 17px; font-weight: 700; cursor: pointer; }
+summary:focus-visible { outline: 3px solid #70afff; outline-offset: 2px; }
+#sequence { font-size: 14px; color: var(--soft); }
+#interactive-guide {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px;
+  margin: 12px 0; padding: 12px 18px; background: #e5efff; color: #193f7e;
+  list-style: none; border: 1px solid #ccdefb; border-radius: 12px; font-size: 14px;
+  counter-reset: guide;
+}
+#interactive-guide li { display: flex; align-items: center; gap: 8px; }
+#interactive-guide li::before {
+  counter-increment: guide; content: counter(guide); flex: 0 0 22px; line-height: 22px;
+  background: var(--blue); color: white; border-radius: 50%; text-align: center; font-weight: bold;
+}
+#stage-state { color: #bcd9ff; }
+#balance-svg { width: 100%; max-height: 290px; align-self: center; }
+#balance-svg text { fill: #d8ebff; font-size: 15px; text-anchor: middle; }
+#balance-svg .load-number { font-weight: bold; fill: #173559; font-size: 15px; }
+#lever-group, #left-pan, #right-pan { transition: transform .45s ease-in-out; }
+#lever-group { transform-origin: 280px 62px; transform: rotate(var(--angle,0deg)); }
+.tilt-left { --angle: -8deg; }
+.tilt-right { --angle: 8deg; }
+#left-pan { transform: translate(104px,62px) rotate(calc(0deg - var(--angle,0deg))); }
+#right-pan { transform: translate(456px,62px) rotate(calc(0deg - var(--angle,0deg))); }
+.playback, #feedback-buttons { justify-content: center; flex-wrap: wrap; gap: 8px; }
+.stage button, .stage select { font-size: 14px; padding: 7px 14px; border-color: #ffffff45; background: #ffffff0f; }
+.stage option { color: var(--ink); }
+.stage button:hover:enabled { background: #ffffff30; }
+#play-btn, #play-btn:enabled:hover { background: #f4c776; border-color: transparent; color: #172f4f; min-width: 84px; }
+#feedback-label { font-size: 14px; }
+.analysis,.candidates,.plan { padding: 16px 22px; }
+#result-area { font-size: 17px; font-weight: bold; margin-top: 7px; color: #154fc1; }
+#reason { color: var(--soft); font-size: 14px; margin-top: 4px; }
+.ball-line { margin: 14px 0; }
+#balls-container { display: flex; flex-wrap: wrap; gap: 9px; max-height: 106px; overflow: auto; padding: 4px 1px; }
+.heavy { --accent: var(--heavy); }
+.light { --accent: var(--light); }
+.real { --accent: var(--real); }
+.answer { --accent: var(--gold); }
+.ball.heavy { color: var(--heavy); background: #ffe6e7; border-color: #f4afb3; }
+.ball.light { color: var(--light); background: #deedff; border-color: #9dc9ff; }
+.ball.real { color: var(--real); background: #e4f6ef; border-color: #b4e5d9; }
+.ball-fake { background: #ffdb81; border-color: #c48218; color: #674100; box-shadow: 0 0 0 3px #fbe3ac; }
+.ball.heavy::after,.ball.light::after,.ball.real::after {
+  position: absolute; top: -3px; right: -3px; background: var(--accent); color: white;
+  width: 14px; border-radius: 50%; font: bold 11px/14px sans-serif; text-align: center;
+}
+.ball.heavy::after { content: '↑'; }
+.ball.light::after { content: '↓'; }
+.ball.real::after { content: '✓'; }
+.remaining { border-top: 1px solid #e8eef6; padding-top: 10px; margin-top: 12px; font-size: 14px; flex-wrap: wrap; }
+.remaining strong { font-size: 17px; color: var(--blue); }
+#trace { color: var(--soft); margin-left: auto; font-size: 13px; }
+.track { height: 6px; border-radius: 3px; background: #e6edf6; margin-top: 8px; }
+#remaining-bar { height: 100%; background: #3479f2; border-radius: inherit; transition: width .3s; }
+.plan { flex: 1; }
+#steps-panel { margin-top: 10px; display: grid; gap: 7px; max-height: 255px; overflow: auto; }
+.step-item { padding: 10px 13px; background: #f4f7fb; border-radius: 9px; border: 1px solid transparent; font-size: 14px; min-width: 0; }
+.step-active { background: #ebf3ff; border-color: #92baff; }
+.step-active .step-title { color: var(--blue); }
+.step-done { color: #586e89; }
+.step-title { font-weight: bold; }
+.step-outcome { color: #265eab; float: right; }
+.step-detail { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; margin-top: 3px; overflow-wrap: anywhere; }
+.step-detail span { max-width: 100%; }
+#steps-panel:empty::before,#balls-container:empty::before { font-size: 14px; color: var(--soft); }
+#steps-panel:empty::before { content: '点击“开始求解”生成称量方案'; }
+#balls-container:empty::before { content: '每次反馈后，这里会更新每个球的可能状态。'; }
+#feedback-example { font-size: 14px; }
+#feedback-example caption { text-align: left; padding: 6px 0 10px; color: var(--soft); }
+#feedback-example th, #feedback-example td { padding-inline: 4px; }
+summary { padding: 15px 22px; }
+summary span { font-weight: normal; font-size: 13px; color: var(--blue); margin-left: auto; }
+summary::after { content: ''; border: solid var(--blue); border-width: 0 2px 2px 0; width: 7px; height: 7px; transform: rotate(45deg); margin: 0 3px 4px; }
+details[open] summary::after { transform: rotate(225deg); margin-bottom: -3px; }
+.matrix-content { padding: 0 22px 18px; font-size: 14px; color: var(--soft); }
+#matrix-explanation { margin: 8px 0 12px; color: #194fbb; font-weight: bold; }
+#table-scroll { max-height: 390px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; text-align: center; }
+th,td { padding: 7px 13px; border-bottom: 1px solid #e6edf6; }
+thead { position: sticky; top: 0; background: #eef3fc; color: var(--ink); }
+td.current,th.current { background: #e1ecff; color: var(--blue); }
+tr.match > * { background: #ffe6aa; color: #6d4300; font-weight: bold; }
+tr.real { color: #778598; }
+td.status { color: var(--accent,var(--soft)); }
+
+@media (max-height: 800px) and (min-width: 981px) {
+  .analysis,.candidates,.plan { padding: 12px 16px; }
+  .ball-line { margin-block: 9px; }
+  #balance-svg { max-height: 248px; }
+  .step-item { padding-block: 7px; }
+}
+@media (max-width: 640px) {
+  .modes { width: 100%; }
+  .modes button { flex: 1; }
+  #auto-settings { flex-wrap: wrap; order: 2; }
+  .stage button,.stage select { padding: 5px 9px; font-size: 13px; }
+  .playback,#feedback-buttons { gap: 5px; }
+  #feedback-label { width: 100%; text-align: center; }
+  .analysis,.plan,.candidates { padding: 14px; }
+  .remaining { gap: 4px; }
+  #trace { width: 100%; }
+  #interactive-guide { padding: 10px 12px; }
+}

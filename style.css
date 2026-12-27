@@ -1,476 +1,232 @@
-/* ============================================================
- * style.css —— 多球称量系统样式
- * 负责人：开发C（页面与样式工程师）
- * 契约类名（ui.js 依赖，不得随意改名）：
- *   .ball .ball-fake .ball-left .ball-right .ball-off
- *   .step-item .step-active .step-done .step-title .step-detail .step-outcome
- *   .pan-left .pan-right .pan-off
- *   .tilt-left .tilt-right .tilt-neutral
- *   .mode-btn .active
- * ============================================================ */
-
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
-  background: linear-gradient(135deg, #1e3c72, #2a5298);
-  color: #fff;
-  min-height: 100vh;
-  padding: 20px;
+/* 寻找奶龙和竞速对战共用 common.css 的导航、表单、卡片与天平背景。 */
+.secondary, .dg-secondary { color: var(--blue); background: #f4f8ff; border-color: #cdddff; }
+.secondary:enabled:hover, .dg-secondary:enabled:hover { background: #e5efff; }
+.control-group, .dg-actions, .join-row, .race-room-head, .race-room-title, .race-room-actions,
+.race-settings, .race-settle-actions, .race-list-item, .race-list-info, .race-player {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 }
-
-.header { text-align: center; margin-bottom: 24px; }
-.header h1 { font-size: 28px; margin-bottom: 6px; }
-.subtitle { color: #bcd4ff; font-size: 14px; }
-
-/* ---------- 控制区 ---------- */
-.control-panel {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 30px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
+.dg-controls { gap: 14px 22px; }
+#dg-bound { margin-left: auto; }
+#dg-new, .race-settle .primary { margin-left: 0; }
+.dg-counter, .dg-counter span { color: #cce2ff; }
+.dg-counter b { font-size: 17px; color: white; }
+.dg-actions { justify-content: center; gap: 9px; }
+.dg-actions button {
+  font-size: 14px; padding-inline: 17px; color: white; border-color: #ffffff45; background: #ffffff0f;
 }
-.control-group { display: flex; align-items: center; gap: 8px; }
-.control-group label { font-size: 15px; }
-#n-input {
-  width: 80px; padding: 8px 12px;
-  border: none; border-radius: 6px; font-size: 15px;
+.dg-actions button:enabled:hover { background: #ffffff30; }
+.dg-actions .weigh { background: #f4c776; border-color: transparent; color: #172f4f; min-width: 96px; }
+.dg-actions .weigh:enabled:hover { background: #ffda92; }
+.dg-scale {
+  position: relative; height: 282px; width: 100%; max-width: 620px; align-self: center;
+  container-type: inline-size;
+  --tilt: 0deg; --shift: 0px; --gold-fill: linear-gradient(#ffe5a7, #eab669 60%, #b7773d);
 }
-button {
-  padding: 8px 18px;
-  border: none; border-radius: 6px;
-  background: #ff9800; color: #fff;
-  font-size: 15px; cursor: pointer;
-  transition: background 0.2s, transform 0.1s;
+/* 横梁半长为容器宽度的 31%，端点的竖直位移为 31% × sin(6°)。 */
+.dg-scale.tilt-left { --tilt: -6deg; --shift: 3.24cqw; }
+.dg-scale.tilt-right { --tilt: 6deg; --shift: -3.24cqw; }
+.dg-beam, .dg-post, .dg-pan { position: absolute; }
+.dg-post {
+  top: 23px; bottom: 23px; width: 22px; left: calc(50% - 11px);
+  background: linear-gradient(90deg,#87613c,#ffe4a5 40%,#a47042); border-radius: 50% 50% 2px 2px;
 }
-button:hover { background: #ffa726; }
-button:active { transform: scale(0.96); }
-.mode-group { display: flex; gap: 8px; }
-.mode-btn { background: #5c6bc0; }
-.mode-btn.active { background: #ff9800; }
-
-/* ---------- 天平区 ---------- */
-.balance-section {
-  display: flex; justify-content: center;
-  margin: 10px 0 24px;
+.dg-post::after {
+  content: ''; position: absolute; bottom: -3px; left: 50%; transform: translateX(-50%);
+  width: 112px; height: 22px; background: var(--gold-fill); border-radius: 65% 65% 6px 6px;
+  box-shadow: 0 7px 0 #0a203d50;
 }
-#balance-svg {
-  width: 100%; max-width: 460px;
-  background: rgba(255,255,255,0.06);
-  border-radius: 12px;
-}
-.pan-count { fill: #fff; font-size: 16px; font-weight: bold; }
-
-/* 天平倾斜动画 —— 绕支点 (200,90) 旋转（SVG y 轴向下，正角度=顺时针） */
-#lever-group {
-  transform-origin: 200px 90px;
-  transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.tilt-left { transform: rotate(-8deg); }  /* 左端下沉 = 左重 */
-.tilt-right { transform: rotate(8deg); }  /* 右端下沉 = 右重 */
-.tilt-neutral { transform: rotate(0deg); }
-
-/* ---------- 球列表 ---------- */
-.balls-section { margin-bottom: 24px; }
-.balls-section h2 { font-size: 18px; margin-bottom: 12px; }
-.balls-container {
-  display: flex; flex-wrap: wrap; gap: 10px;
-  padding: 14px;
-  background: rgba(255,255,255,0.08);
-  border-radius: 10px;
-  min-height: 60px;
-}
-.ball {
-  width: 40px; height: 40px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff, #bbb 60%, #888);
-  color: #333; font-weight: bold; font-size: 14px;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 3px 6px rgba(0,0,0,0.4);
-  transition: background 0.4s, box-shadow 0.4s, transform 0.3s;
-}
-.ball-left { background: radial-gradient(circle at 35% 30%, #ffd180, #ff9800 60%, #e65100); }
-.ball-right { background: radial-gradient(circle at 35% 30%, #b3e5fc, #29b6f6 60%, #0277bd); }
-.ball-off { background: radial-gradient(circle at 35% 30%, #dcedc8, #9ccc65 60%, #558b2f); opacity: 0.85; }
-.ball-fake {
-  background: radial-gradient(circle at 35% 30%, #ffcdd2, #ef5350 60%, #b71c1c);
-  animation: pulse 1s ease-in-out infinite;
-  transform: scale(1.15);
-}
-@keyframes pulse {
-  0%, 100% { box-shadow: 0 3px 6px rgba(0,0,0,0.4), 0 0 0 0 rgba(239,83,80,0.6); }
-  50% { box-shadow: 0 3px 6px rgba(0,0,0,0.4), 0 0 0 12px rgba(239,83,80,0); }
-}
-
-/* ---------- 步骤面板 ---------- */
-.steps-section { margin-bottom: 24px; }
-.steps-section h2 { font-size: 18px; margin-bottom: 12px; }
-.steps-panel { display: flex; flex-direction: column; gap: 10px; }
-.step-item {
-  padding: 12px 16px;
-  background: rgba(255,255,255,0.08);
-  border-radius: 8px;
-  border-left: 4px solid #5c6bc0;
-  transition: all 0.3s;
-}
-.step-item.step-active {
-  background: rgba(255,152,0,0.18);
-  border-left-color: #ff9800;
-  transform: translateX(6px);
-}
-.step-item.step-done { opacity: 0.55; }
-.step-title { font-weight: bold; margin-bottom: 6px; }
-.step-detail { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
-.step-detail span { padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,0.2); }
-.pan-left { color: #ffb74d; }
-.pan-right { color: #4fc3f7; }
-.pan-off { color: #aed581; }
-.step-outcome { margin-top: 6px; font-size: 14px; color: #ffeb3b; font-weight: bold; }
-
-/* ---------- 互动反馈 ---------- */
-.feedback-buttons {
-  display: flex; justify-content: center; align-items: center; gap: 10px;
-  margin-bottom: 24px;
-  padding: 14px;
-  background: rgba(255,255,255,0.08);
-  border-radius: 10px;
-}
-#feedback-left { background: #ff9800; }
-#feedback-balance { background: #66bb6a; }
-#feedback-right { background: #42a5f5; }
-#feedback-back { background: #78909c; }
-button:disabled { background: #4a5568; color: #a0aec0; cursor: not-allowed; transform: none; }
-button:disabled:hover { background: #4a5568; }
-
-/* ---------- 结果区 ---------- */
-.result-section { margin-bottom: 24px; }
-.result-section h2 { font-size: 18px; margin-bottom: 12px; }
-.result-area {
-  padding: 16px;
-  background: rgba(255,255,255,0.1);
-  border-radius: 10px;
-  font-size: 17px;
-  min-height: 50px;
-}
-
-/* ============================================================
- * 寻找奶龙（dragon.html）—— 游戏页样式
- * ============================================================ */
-.page-nav { margin-top: 8px; font-size: 14px; }
-.page-nav a { color: #ffd180; }
-
-.dg-controls { gap: 18px; }
-#dg-mode {
-  padding: 8px 10px; border: none; border-radius: 6px;
-  font-size: 15px; background: #fff; color: #222;
-}
-#dg-n {
-  width: 80px; padding: 8px 12px;
-  border: none; border-radius: 6px; font-size: 15px;
-}
-.dg-check {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 14px; color: #dbe7ff;
-}
-.dg-primary { background: #ff9800; }
-.dg-secondary { background: #5c6bc0; }
-
-/* 状态条 */
-.dg-status {
-  display: flex; justify-content: space-between; align-items: center;
-  gap: 16px; flex-wrap: wrap;
-  max-width: 900px; margin: 0 auto 16px;
-  padding: 10px 16px;
-  background: rgba(255,255,255,0.08);
-  border-radius: 10px;
-  font-size: 14px;
-}
-.dg-tip { color: #ffd180; }
-.dg-counter b { color: #ffeb3b; font-size: 18px; }
-
-/* 天平 */
-.dg-balance { max-width: 900px; margin: 0 auto 18px; }
-.dg-scale { position: relative; padding-top: 6px; }
-.dg-scale-inner {
-  transform-origin: 50% 8px;
-  transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.dg-scale.tilt-left .dg-scale-inner { transform: rotate(-5deg); }
-.dg-scale.tilt-right .dg-scale-inner { transform: rotate(5deg); }
 .dg-beam {
-  height: 10px; border-radius: 5px;
-  background: linear-gradient(90deg, #c9a36a, #edd6a5, #c9a36a);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  width: 62%; left: 19%; top: 45px; height: 10px; background: var(--gold-fill);
+  border-radius: 6px; transform: rotate(var(--tilt)); transition: transform .4s ease-in-out;
 }
-.dg-pans {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 26px;
-  margin-top: 10px;
+.dg-beam::before {
+  content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 13px; height: 13px; background: #153250; border-radius: 50%;
+  border: 7px solid #f4c776; box-shadow: 0 2px 4px #0003;
 }
 .dg-pan {
-  min-height: 122px;
-  padding: 8px 10px 12px;
-  border: 2px dashed rgba(255,255,255,0.35);
-  border-radius: 12px;
-  background: rgba(0,0,0,0.14);
-  transition: border-color 0.2s, background 0.2s;
+  width: 36%; top: 50px; text-align: center; transition: transform .4s ease-in-out;
+  padding-top: 59px; user-select: none;
 }
-.dg-pan.dg-drop, .dg-pool.dg-drop {
-  border-color: #ff9800;
-  background: rgba(255,152,0,0.16);
+.dg-pan[data-pan=left] { left: 1%; transform: translateY(var(--shift)); }
+.dg-pan[data-pan=right] { right: 1%; transform: translateY(calc(-1 * var(--shift))); }
+.dg-pan::before {
+  content: ''; position: absolute; inset: 0 3% auto; height: 61px;
+  background: #f5ce87;
+  clip-path: polygon(50% 0,100% 100%,98% 100%,50% 4%,2% 100%,0 100%);
 }
-.dg-pan-title { font-size: 13px; color: #bcd4ff; margin-bottom: 8px; }
-.dg-pan-balls { display: flex; flex-wrap: wrap; gap: 8px; min-height: 46px; }
-.dg-pan-empty { font-size: 12px; color: rgba(255,255,255,0.4); }
-.dg-pivot {
-  width: 18px; height: 26px; margin: 6px auto 0;
-  background: #6b4423;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+.dg-pan::after {
+  content: ''; position: absolute; top: -5px; left: calc(50% - 6px);
+  width: 10px; height: 10px; border: 1px solid #c08644; background: #ffdf9f; border-radius: 50%;
 }
-.dg-base {
-  width: 220px; height: 10px; margin: 0 auto;
-  background: #6b4423; border-radius: 5px;
+.dg-pan-balls {
+  background: #ffffff0c; border: 1.5px dashed #c5dbff85; border-bottom: 0; border-radius: 11px 11px 0 0;
+  height: 86px; padding: 6px; overflow-y: auto; scrollbar-width: thin;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px;
+  align-content: safe center;
 }
-.dg-outcome {
-  margin-top: 14px; min-height: 28px;
-  text-align: center; font-size: 17px; font-weight: bold; color: #ffeb3b;
+.dg-pan-title { color: #e4efff; font-size: 14px; }
+.dg-pan-title::before {
+  content: ''; display: block; height: 18px; margin: 0 -2px 6px;
+  border-radius: 4px 4px 50% 50% / 4px 4px 100% 100%;
+  background: var(--gold-fill); border-top: 4px solid #ffe3a4;
 }
+.dg-pan-empty { color: #c7ddff; font-size: 14px; }
+.dg-drop .dg-pan-balls { background: #5398e959; border-color: #ffe3a4; }
+.dg-pan .dg-chip { flex-basis: 31px; height: 31px; }
+[data-pan=left] .dg-chip:not(.mark-fake,.mark-real,.dg-answer) { background: #ffdc97; border-color: #ffe8b7; }
+[data-pan=right] .dg-chip:not(.mark-fake,.mark-real,.dg-answer) { background: #a8dcff; border-color: #c6e6ff; }
+.game-status, .pool-card, .log-card, .room-card, .race-settle, .lobby-card { padding: 18px 22px; }
+.game-status h2 { font-size: 16px; color: #154fc1; overflow-wrap: anywhere; }
+.game-status p, .dg-hint, .race-summary, .race-wait-tip, #race-settle-tip {
+  color: var(--soft); font-size: 14px; margin-top: 7px;
+}
+.game-status p:empty, .dg-result:empty { display: none; }
+#dg-bound-tip, #race-demo-bar, #race-self-state { color: var(--blue); font-weight: bold; }
+.dg-result { margin-top: 8px; font-weight: 600; }
+.win { color: var(--real); }
+.lose { color: var(--heavy); }
 
-/* 操作区 */
-.dg-actions {
-  display: flex; justify-content: center; gap: 12px;
-  flex-wrap: wrap; margin-bottom: 14px;
-}
-.dg-result {
-  max-width: 900px; margin: 0 auto 18px;
-  padding: 0 16px; text-align: center; font-size: 17px;
-}
-.dg-result.win { color: #a5d6a7; }
-.dg-result.lose { color: #ef9a9a; }
-
-/* 球池 */
-.dg-pool-section, .dg-log-section { max-width: 900px; margin: 0 auto 22px; }
-.dg-hint { margin-left: 8px; font-size: 12px; font-weight: normal; color: #bcd4ff; }
+/* 拖动与框选 */
 .dg-pool {
-  position: relative;
-  display: flex; flex-wrap: wrap; gap: 10px;
-  min-height: 120px; padding: 16px;
-  background: rgba(255,255,255,0.08);
-  border: 2px dashed transparent;
-  border-radius: 12px;
-  overflow: hidden;
-  transition: border-color 0.2s, background 0.2s;
+  position: relative; display: flex; flex-wrap: wrap; gap: 10px; min-height: 104px;
+  align-content: flex-start; margin: 10px 0 12px; padding: 14px;
+  background: #f6f9ff; border-radius: 10px; border: 1px dashed #b7cbea;
+  touch-action: none; user-select: none; cursor: crosshair; overflow: hidden;
 }
-.dg-chip {
-  width: 38px; height: 38px; font-size: 13px;
-  cursor: grab;
-  user-select: none;
-  touch-action: none;
-  position: relative;
+.dg-pool:not(:empty):not(:has(.dg-chip:nth-child(13))) {
+  display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); justify-items: center;
+  column-gap: 3px; min-height: 112px;
 }
-.dg-chip:active { cursor: grabbing; }
-.dg-chip.selected { outline: 3px solid #ffeb3b; outline-offset: 2px; }
-.dg-chip.mark-fake {
-  background: radial-gradient(circle at 35% 30%, #ffcdd2, #ef5350 60%, #b71c1c);
-  color: #fff;
+.dg-pool .dg-chip { width: 36px; }
+.dg-pool:empty::before { content: '拖回球池可将球移出托盘'; color: var(--soft); font-size: 14px; }
+.dg-pool.dg-drop { border-color: var(--blue); background: #e6efff; }
+.dg-chip { touch-action: none; cursor: grab; user-select: none; background: white; border-color: #c6d6ee; }
+.dg-chip:hover { border-color: #6394e7; }
+.dg-chip.mark-fake, .dg-chip.dg-answer { color: #674100; border-color: #d6a347; background: #ffdc86; }
+.dg-chip.mark-real { color: var(--real); border-color: #88d4ba; background: #d8f7ea; }
+.dg-chip.mark-fake::after, .dg-chip.mark-real::after {
+  position: absolute; top: -4px; right: -4px; font: bold 10px/15px sans-serif; color: white;
+  width: 15px; text-align: center; border-radius: 50%;
 }
-.dg-chip.mark-real { opacity: 0.5; filter: grayscale(0.6); }
-.dg-chip.mark-fake::after,
-.dg-chip.mark-real::after {
-  position: absolute; right: -5px; bottom: -5px;
-  width: 16px; height: 16px; border-radius: 50%;
-  font-size: 10px; line-height: 16px; text-align: center;
-  color: #fff; background: #263238;
-}
-.dg-chip.mark-fake::after { content: '假'; background: #b71c1c; }
-.dg-chip.mark-real::after { content: '真'; }
-.dg-chip.dg-answer {
-  outline: 3px solid #ffeb3b; outline-offset: 2px;
-  animation: pulse 1s ease-in-out infinite;
-}
-
-/* 拖拽浮层与框选 */
+.dg-chip.mark-fake::after { content: '?'; background: #ad6b00; }
+.dg-chip.mark-real::after { content: '✓'; background: var(--real); }
+.dg-chip.selected { outline: 2px solid #4287ef; outline-offset: 1px; }
+.dg-chip.dg-answer { box-shadow: 0 0 0 3px #ffcd66; }
+.dg-chip.dg-answer::after { content: '★'; background: #ad6b00; }
+.fake-key { --accent: #d99114; }
+.real-key { --accent: var(--real); }
+.selected-key { --accent: #4287ef; }
 .dg-ghost {
-  position: fixed; z-index: 999; pointer-events: none;
-  min-width: 38px; height: 38px; padding: 0 8px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 19px;
-  background: #ff9800; color: #fff;
-  font-size: 13px; font-weight: bold;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+  pointer-events: none; position: fixed; transform: translate(-50%,-50%); z-index: 20;
+  display: grid; place-items: center; background: var(--blue); border: 2px solid #fff;
+  color: white; font-weight: bold; min-width: 40px; height: 40px; padding-inline: 7px;
+  border-radius: 24px; box-shadow: 0 5px 20px #102a5040;
 }
-.dg-marquee {
-  position: absolute; pointer-events: none;
-  border: 1px dashed #ffeb3b;
-  background: rgba(255,235,59,0.12);
-}
-
-/* 称量记录 */
-.dg-log { display: flex; flex-direction: column; gap: 8px; }
+.dg-marquee { position: absolute; border: 1px solid var(--blue); background: #215de01f; pointer-events: none; }
+.dg-hint { border-top: 1px solid var(--line); margin-top: 13px; padding-top: 11px; }
+.log-card, .available { flex: 1; }
+.dg-log, .race-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-height: 204px; overflow: auto; }
+.dg-empty { background: #f5f8fd; padding: 26px 10px; border-radius: 10px; color: var(--soft); text-align: center; font-size: 14px; }
 .dg-log-item {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-  padding: 10px 14px;
-  background: rgba(255,255,255,0.08);
-  border-left: 4px solid #5c6bc0;
-  border-radius: 8px;
-  font-size: 14px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 10px 12px; font-size: 14px;
+  border-radius: 9px; background: #f4f7fb; overflow-wrap: anywhere;
 }
-.dg-log-item b { color: #ffeb3b; }
-.dg-empty { color: rgba(255,255,255,0.45); font-size: 14px; }
+.dg-log-item > span:first-child { font-weight: bold; }
+.dg-log-item b { margin-left: auto; color: var(--blue); }
+.dg-log-item:last-child { background: #eaf2ff; }
 
-/* ============================================================
- * 竞速寻找奶龙（race.html）
- * ============================================================ */
-.race-panel {
-  max-width: 900px; margin: 0 auto 24px;
-  padding: 18px 20px;
-  background: rgba(255,255,255,0.07);
-  border-radius: 12px;
-}
-.race-panel h2 { font-size: 18px; margin: 18px 0 12px; }
-.race-panel h2:first-child { margin-top: 0; }
+/* 竞速大厅和房间 */
+.lobby-intro { flex-direction: row; align-items: center; gap: 16px; padding: 24px; }
+.lobby-intro h2 { font-size: 22px; }
+.lobby-intro p { color: #c9e1ff; font-size: 14px; margin-top: 5px; }
+.lobby-intro input { color: var(--ink); width: 210px; }
+.lobby-card { padding: 22px 24px; }
+.race-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; margin-top: 20px; }
+.race-form label { align-items: stretch; flex-direction: column; }
+.race-form .wide { grid-column: 1/-1; }
+.race-form input[type=number], .race-form select, .race-form button { width: 100%; min-height: 43px; }
+.race-form input[type=number] { padding-inline: 13px; }
+.join-row { margin-top: 14px; }
+.join-row input { flex: 1; min-width: 120px; }
+.race-list { max-height: 250px; }
+.race-list-item { flex-wrap: nowrap; padding: 14px; border-radius: 10px; background: #f4f7fc; }
+.race-list-item button { flex-shrink: 0; }
+.race-list-info { flex: 1; gap: 6px 12px; color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
+.race-list-id { font-size: 16px; color: var(--ink); }
+.race-room-head { justify-content: space-between; }
+.race-room-id { color: var(--blue); font-size: 22px; letter-spacing: .08em; }
+.race-badge,.race-player-state { border-radius: 20px; font-size: 13px; padding: 3px 10px; background: #e5eeff; color: #1757b8; }
+.race-badge.running,.is-found .race-player-state { color: #096651; background: #d7f5e9; }
+.race-badge.settled,.is-out .race-player-state { color: #7c5104; background: #fff1d0; }
+.race-countdown { font-weight: bold; color: #a24e07; }
+.race-self-name { font-size: 14px; color: var(--soft); }
+.race-players { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(265px,100%),1fr)); gap: 10px; }
+.race-player { font-size: 14px; background: #f4f7fb; gap: 6px; border-radius: 9px; padding: 9px 12px; border: 1px solid transparent; }
+.race-player.is-self { background: #ebf3ff; border-color: #b5d1ff; }
+.race-player-name { font-weight: 600; overflow-wrap: anywhere; }
+.race-player-info { font-size: 13px; margin-left: auto; color: #355e94; }
+.race-settings, .race-settle, .race-wait-tip { margin-top: 14px; }
+.race-settings { padding: 16px 20px; gap: 12px 18px; }
+.race-settings-title { font-weight: bold; }
+.race-settings label { gap: 5px; }
+.race-settings button { margin-left: 0; }
+.race-settings #race-set-save { margin-left: auto; }
+#race-game.is-demo .dg-actions button:not(#race-demo-stop),
+#race-game.is-demo .dg-hint, #race-game.is-demo .legend { display: none; }
+.race-wait-tip { text-align: center; color: var(--blue); }
+.race-answer { margin-top: 6px; color: #174eb3; }
+.race-ranking { margin-block: 14px; overflow: auto; }
+.race-rank-item { display: grid; grid-template-columns: .65fr 1.55fr 1.2fr 1fr 1fr 1fr; min-width: 610px;
+  gap: 8px; align-items: center; font-size: 14px; padding: 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.race-rank-head { background: #eef3fc; font-weight: bold; border-radius: 8px 8px 0 0; }
+.is-found .race-rank-no { color: var(--real); font-weight: bold; }
+.race-toast { position: fixed; z-index: 30; bottom: 30px; left: 50%; transform: translateX(-50%);
+  max-width: 95%; width: max-content; background: #112d54; border: 1px solid #ffffff45; color: white;
+  border-radius: 10px; padding: 12px 20px; pointer-events: none; opacity: 0; transition: opacity .16s; }
+.race-toast.show { opacity: 1; }
 
-.race-form {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
-  margin-bottom: 8px;
+@media (max-height: 800px) and (min-width: 981px) {
+  .game-status, .pool-card, .log-card, .room-card { padding: 12px 16px; }
+  .dg-scale { height: 259px; }
+  .dg-post { bottom: 14px; }
+  .dg-log { max-height: 158px; }
+  .dg-hint { padding-top: 8px; margin-top: 9px; }
 }
-.race-form label,
-.race-settings label {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 14px; color: #dbe7ff;
+@media (max-width: 980px) {
+  .dg-controls { gap: 12px; }
+  .dg-scale { height: 264px; }
+  .dg-actions button { padding-inline: 12px; }
+  .lobby-intro { flex-wrap: wrap; }
 }
-.race-form input, .race-form select,
-.race-settings input, .race-settings select {
-  padding: 7px 10px; border: none; border-radius: 6px;
-  font-size: 14px; background: #fff; color: #222;
-}
-.race-form input[type=number] { width: 84px; }
-.race-form input#race-join-id { width: 120px; letter-spacing: 2px; }
-
-.race-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-.race-list-item {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; flex-wrap: wrap;
-  padding: 10px 14px;
-  background: rgba(0,0,0,0.16);
-  border-radius: 10px;
-}
-.race-list-info {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  font-size: 13px; color: #cfe0ff;
-}
-.race-list-id { font-size: 18px; color: #ffeb3b; letter-spacing: 1px; }
-
-.race-room-head {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; flex-wrap: wrap;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255,255,255,0.15);
-}
-.race-room-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.race-room-id { font-size: 24px; color: #ffeb3b; letter-spacing: 2px; }
-.race-room-actions { display: flex; align-items: center; gap: 12px; }
-.race-label { font-size: 13px; color: #bcd4ff; }
-.race-self-name { font-size: 13px; color: #bcd4ff; }
-.race-countdown { font-size: 15px; color: #ffd180; font-weight: bold; }
-
-.race-badge {
-  display: inline-block; padding: 2px 10px; border-radius: 10px;
-  font-size: 12px; font-weight: normal; background: #546e7a; color: #fff;
-}
-.race-badge.waiting { background: #5c6bc0; }
-.race-badge.running { background: #2e7d32; }
-.race-badge.settled { background: #8d6e63; }
-
-.race-summary { margin: 12px 0; font-size: 13px; color: #bcd4ff; }
-
-.race-players { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-.race-player {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding: 9px 14px;
-  background: rgba(255,255,255,0.08);
-  border-left: 4px solid #5c6bc0;
-  border-radius: 8px;
-  font-size: 14px;
-}
-.race-player.is-self { outline: 2px solid rgba(255,235,59,0.55); }
-.race-player.is-found { border-left-color: #66bb6a; }
-.race-player.is-out { border-left-color: #ef5350; opacity: 0.85; }
-.race-player-name { font-weight: bold; }
-.race-player-state {
-  font-size: 12px; padding: 2px 8px; border-radius: 8px;
-  background: rgba(255,255,255,0.14);
-}
-.race-player-info { margin-left: auto; font-size: 13px; color: #ffd180; }
-
-.race-settings {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  margin: 12px 0; padding: 12px 14px;
-  background: rgba(255,152,0,0.12);
-  border: 1px solid rgba(255,152,0,0.35);
-  border-radius: 10px;
-  font-size: 14px;
-}
-.race-settings label { color: #ffe0b2; }
-.race-settings-title { color: #ffd180; font-weight: bold; }
-.race-settings input[type=number] { width: 76px; }
-
-.race-wait-tip { margin: 14px 0 4px; font-size: 14px; color: #ffd180; }
-.race-self-state {
-  margin: 0 auto 14px; max-width: 900px;
-  padding: 10px 14px; text-align: center;
-  background: rgba(255,152,0,0.15);
-  border-radius: 10px;
-  color: #ffe0b2; font-size: 15px;
-}
-
-.race-settle { margin-top: 10px; }
-.race-settle h2 { font-size: 18px; margin-bottom: 10px; }
-.race-answer { font-size: 17px; margin-bottom: 14px; color: #ffeb3b; }
-.race-answer b { font-size: 22px; }
-.race-ranking { display: flex; flex-direction: column; gap: 8px; }
-.race-rank-item {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding: 10px 14px; font-size: 14px;
-  background: rgba(255,255,255,0.08);
-  border-radius: 8px;
-}
-.race-rank-item.is-found { background: rgba(76,175,80,0.18); }
-.race-rank-no { min-width: 64px; font-weight: bold; color: #ffeb3b; }
-.race-rank-name { font-weight: bold; }
-.race-rank-info { margin-left: auto; font-size: 13px; color: #cfe0ff; }
-.race-rank-head, .race-rank-item {
-  display: grid;
-  grid-template-columns: 70px minmax(96px, 1fr) 104px 78px 80px 70px;
-  align-items: center;
-  gap: 10px;
-}
-.race-rank-head {
-  padding: 6px 14px; font-size: 12px; color: #9fb4d8;
-  background: transparent;
-}
-.race-rank-no { min-width: 0; }
-.race-rank-head span { font-weight: normal; }
-.race-settle-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 8px; }
-.race-demo-bar {
-  padding: 8px 14px; border-radius: 8px; font-size: 13px;
-  background: rgba(255, 193, 7, 0.16); color: #ffe0b2;
-}
-
-.race-toast {
-  position: fixed; left: 50%; bottom: 36px; z-index: 1000;
-  transform: translateX(-50%) translateY(20px);
-  max-width: 80vw; padding: 12px 20px;
-  background: rgba(0,0,0,0.82); color: #fff;
-  border-radius: 10px; font-size: 14px;
-  opacity: 0; transition: opacity 0.25s, transform 0.25s;
-  pointer-events: none;
-}
-.race-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-@media (max-width: 720px) {
-  .race-rank-head { display: none; }
-  .race-rank-item { grid-template-columns: 1fr 1fr; }
+@media (max-width: 640px) {
+  .lobby-card,.game-status,.pool-card,.log-card,.room-card,.race-settle,.race-settings { padding: 14px; }
+  .dg-scale { height: 244px; }
+  .dg-post { bottom: 11px; width: 14px; left: calc(50% - 7px); }
+  .dg-post::after { width: 66px; }
+  .dg-pan { width: 38%; padding-top: 45px; }
+  .dg-pan[data-pan=left] { left: 0; }
+  .dg-pan[data-pan=right] { right: 0; }
+  .dg-pan::before { height: 47px; }
+  .dg-pan-empty { font-size: 13px; }
+  .dg-pan .dg-chip { flex-basis: 26px; height: 26px; font-size: 13px; }
+  .dg-actions { gap: 5px; }
+  .dg-actions button { padding-inline: 9px; font-size: 13px; }
+  .dg-actions .weigh { min-width: 70px; }
+  .dg-controls .control-group { width: 100%; flex-wrap: wrap; gap: 8px; }
+  .dg-controls select { min-width: 0; flex: 1; }
+  #dg-bound { margin-left: 0; }
+  .dg-controls button { padding-inline: 9px; font-size: 14px; }
+  .race-form { gap: 12px; }
+  .race-form label { white-space: normal; font-size: 13px; }
+  .race-settings label { justify-content: space-between; width: 100%; }
+  .race-settings #race-set-save { margin-left: 0; }
+  .race-settings select { max-width: 80%; }
+  .race-room-title { gap: 6px; }
+  .race-room-actions { width: 100%; justify-content: space-between; }
+  .race-room-actions button { margin-left: auto; }
+  .race-settle-actions { gap: 6px; }
+  .race-settle-actions button { padding-inline: 8px; font-size: 14px; }
+  .lobby-intro label { width: 100%; }
+  .lobby-intro input { flex: 1; min-width: 0; }
 }

@@ -328,6 +328,30 @@ section('下一轮重置');
   });
 }
 
+section('结算后配置下一轮，保留本轮回放');
+{
+  const { room } = makeRunning({ settings: { mode: 'fixed', N: 13, lives: 2 } });
+  Room.guess(room, 'A', 12, { now: 2000 });
+  Room.guess(room, 'B', 12, { now: 2200 });
+  const before = Room.serializeRoom(room, 'A').result;
+  assertEq(before.settings.N, 13, '回放快照记录开局球数');
+  assertEq(Room.setSettings(room, 'B', { N: 4 }).error, 'not-host', '结算后非房主无修改权');
+  assertEq(Room.setSettings(room, 'A', { N: 41 }).error, 'N', '结算后仍校验范围');
+  assert(Room.setSettings(room, 'A', {
+    mode: 'known', N: 4, lives: 1, maxPlayers: 2, roundSeconds: 60,
+  }).ok, '结算后允许房主修改设置');
+  const snap = Room.serializeRoom(room, 'B');
+  assertEq(snap.settings.N, 4, '其他玩家能看到下一轮球数');
+  assertEq(JSON.stringify(snap.result), JSON.stringify(before), '原答案、排行和回放设置不变');
+  assertEq(Room.joinRoom(room, 'C', '丙').error, 'full', '新人数上限即时生效');
+  Room.startRound(room, 'A', { now: 3000, rng: () => 0.99 });
+  assertEq(room.game.N, 4, '新球数生效');
+  assertEq(room.game.mode, 'known', '新难度生效');
+  assertEq(room.players[0].lives, 1, '新机会数生效');
+  assertEq(room.deadline, 63000, '新时限生效');
+  assertEq(Room.serializeRoom(room, 'B').result, null, '新一轮开始后不再下发上一轮结果');
+}
+
 /* --- 离开房间 --- */
 section('离开房间与房间关闭');
 {

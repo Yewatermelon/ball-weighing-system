@@ -10,7 +10,7 @@
  *
  * 方案：最小 DOM mock + 真实 algorithm.js（通过 new Function 注入），
  *       模拟互动模式的点击事件链，验证 DOM 状态变化。
- *       互动模式不依赖 setTimeout/Math.random，无需 mock 定时器。
+ *       自动演示使用可手动推进的定时器，验证切换模式时的清理。
  *
  * 运行：node tests/ui.test.js
  */
@@ -89,6 +89,7 @@ function buildMockDocument() {
     }
     return elements[id];
   }
+  Object.assign(getOrCreate('n-input'), { min: '3', max: '500' });
   return {
     _elements: elements,
     getElementById: (id) => getOrCreate(id),
@@ -111,7 +112,7 @@ function buildMockDocument() {
 /* ============================================================
  * 加载 ui.js（注入 mock 全局）
  * ============================================================ */
-function loadUI(doc) {
+function loadUI(doc, hooks = {}) {
   const win = { BallAlgorithm: algo };
   const noopAlert = () => {};
   const noopTimer = () => 0;
@@ -124,7 +125,7 @@ function loadUI(doc) {
     'window', 'document', 'alert', 'setTimeout', 'clearTimeout',
     uiCode + '\nreturn UI;'
   );
-  return loader(win, doc, noopAlert, noopTimer, noopClear);
+  return loader(win, doc, hooks.alert || noopAlert, hooks.setTimeout || noopTimer, hooks.clearTimeout || noopClear);
 }
 
 /* ============================================================
@@ -297,33 +298,156 @@ section('天平倾斜方向正确性');
   assert(hasClass(doc, 'lever-group', 'tilt-neutral'), '反馈平衡 → lever 有 tilt-neutral');
 }
 
-/* --- N<3 边界处理 --- */
-section('N<3 边界处理');
+section('输入范围与开始前的操作');
 
 {
   const doc = buildMockDocument();
-  let alerted = false;
-  const uiCode = fs.readFileSync(
-    path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'
-  );
-  const loader = new Function(
-    'window', 'document', 'alert', 'setTimeout', 'clearTimeout',
-    uiCode + '\nreturn UI;'
-  );
-  const UI = loader(
-    { BallAlgorithm: algo },
-    doc,
-    () => { alerted = true; },
-    () => 0,
-    () => {}
-  );
+  let alerts = 0;
+  const UI = loadUI(doc, { alert: () => alerts++ });
   UI.init();
   setModeInteractive(doc);
-  doc.getElementById('n-input').value = '2';
-  click(doc, 'start-btn');
-  assert(alerted, 'N=2 时触发 alert 提示');
-  // steps-panel 应为空（未执行 renderSteps）
-  assertEq(doc.getElementById('steps-panel').children.length, 0, 'N=2 时不生成步骤项');
+  assert(doc.getElementById('feedback-left').disabled, '开始前反馈禁用');
+  feedback(doc, 1);
+  assert(doc.getElementById('feedback-back').disabled, '开始前反馈不改变进度');
+  for (const n of ['', 2, -1, 12.9, '3e2', 501, '999999999']) {
+    const before = alerts;
+    startSolve(doc, n);
+    assertEq(alerts, before + 1, `拒绝非法输入 "${n}"`);
+  }
+  assertEq(doc.getElementById('steps-panel').children.length, 0, '无效输入不渲染步骤');
+  startSolve(doc, 3);
+  feedback(doc, 1);
+  startSolve(doc, 501);
+  assertEq(textOf(doc, 'outcome-0'), '结果：左重', '输入错误保留原结果');
+  feedback(doc, 0);
+  assert(hasClass(doc, 'step-1', 'step-done'), '输入错误后原局仍可完成');
+  startSolve(doc, 500);
+  assertEq(textOf(doc, 'ball-499'), 500, '允许上限500球');
+}
+
+section('矛盾反馈、完成后修改与连续撤回');
+{
+  const doc = buildMockDocument();
+  loadUI(doc).init();
+  setModeInteractive(doc);
+  startSolve(doc, 12);
+  for (let i = 0; i < 3; i++) feedback(doc, 0);
+  assert(htmlOf(doc, 'result-area').includes('无法判定'), '全平衡判定为矛盾');
+  assertEq(textOf(doc, 'feedback-label'), '已完成 3 次称量', '不提示第4次');
+  assert(doc.getElementById('feedback-left').disabled, '称量次数用尽后禁止继续反馈');
+  goBack(doc);
+  assertEq(textOf(doc, 'outcome-2'), '—', '撤回清除旧结果');
+  assert(!doc.getElementById('feedback-left').disabled, '撤回后可继续反馈');
+  feedback(doc, 1);
+  assert(hasClass(doc, 'ball-11', 'ball-fake'), '纠正后成功判定');
+  assert(hasClass(doc, 'step-2', 'step-done') && !hasClass(doc, 'step-2', 'step-active'), '最后一步标记完成');
+  assert(!doc.getElementById('feedback-back').disabled && doc.getElementById('feedback-buttons').style.display === 'flex', '成功后可撤回');
+  goBack(doc);
+  goBack(doc);
+  assert(!hasClass(doc, 'ball-11', 'ball-fake'), '撤回后清除答案标记');
+  assertEq(textOf(doc, 'outcome-1'), '—', '第二步清空');
+  assertEq(textOf(doc, 'outcome-2'), '—', '第三步保持清空');
+  assertEq(textOf(doc, 'outcome-0'), '结果：平衡', '第一步保留');
+}
+
+section('自动演示切换模式与结束');
+{
+  const doc = buildMockDocument();
+  const timers = new Map();
+  let id = 0;
+  loadUI(doc, {
+    setTimeout(fn) { timers.set(++id, fn); return id; },
+    clearTimeout(key) { timers.delete(key); },
+  }).init();
+  function advance() {
+    const [key, fn] = timers.entries().next().value;
+    timers.delete(key);
+    fn();
+  }
+  startSolve(doc, 12);
+  advance();
+  setModeInteractive(doc);
+  assertEq(timers.size, 0, '切换模式取消尚未执行的倾斜动画');
+  assert(!doc.getElementById('interactive-guide').hidden && htmlOf(doc, 'result-area').includes('心中选定'), '切换互动模式立即提示选择球号和轻重');
+  assert(!doc.getElementById('feedback-example').hidden && doc.getElementById('steps-panel').hidden, '开始前显示反馈对照表');
+  startSolve(doc, 12);
+  assert(doc.getElementById('feedback-example').hidden && !doc.getElementById('steps-panel').hidden, '开始后对照表让位给称量步骤');
+  click(doc, 'auto-btn');
+  setModeInteractive(doc);
+  assertEq(textOf(doc, 'left-pan-count'), '0', '切换清空天平');
+  assert(doc.getElementById('feedback-right').disabled, '切换后等待重新开始');
+  click(doc, 'auto-btn');
+  assert(doc.getElementById('interactive-guide').hidden, '回到自动演示后隐藏互动提示');
+  startSolve(doc, 3);
+  startSolve(doc, 3);
+  assertEq(timers.size, 1, '重复开始只保留一个计时器');
+  advance();
+  assert(hasClass(doc, 'step-0', 'step-done'), '第一步公布结果并暂停展示');
+  advance();
+  assert(hasClass(doc, 'step-1', 'step-active'), '第二步预览分组');
+  advance();
+  assertEq(timers.size, 0, '播放完毕无计时器');
+  assert(hasClass(doc, 'step-1', 'step-done'), '自动演示最后一步标记完成');
+  assert(htmlOf(doc, 'result-area').includes('假球是'), '自动演示给出结论');
+}
+
+section('指定假球、暂停、变速、单步和同例重播');
+{
+  const doc = buildMockDocument();
+  const get = id => doc.getElementById(id);
+  let pending = null, alerts = 0;
+  loadUI(doc, {
+    setTimeout(fn, ms) {
+      assert(!pending, '只有一个待执行的计时器');
+      pending = { fn, ms };
+      return pending;
+    },
+    clearTimeout(key) { if (key === pending) pending = null; },
+    alert() { alerts++; },
+  }).init();
+  get('fixed-case').checked = true;
+  get('fake-number').value = '13';
+  get('fake-weight').value = 'light';
+  get('matrix-panel').open = true;
+  startSolve(doc, 12);
+  assertEq(alerts, 1, '假球编号不得超过球数');
+  get('fake-number').value = '6';
+  startSolve(doc, 12);
+  assertEq(textOf(doc, 'remaining-count'), '24 / 24', '开始有 24 种可能');
+  const normal = pending.ms;
+  get('speed').value = '2';
+  get('speed').listeners.change();
+  assertEq(pending.ms, normal / 2, '倍速即时生效');
+  get('speed').value = '0.5';
+  get('speed').listeners.change();
+  assertEq(pending.ms, normal * 2, '半速即时生效');
+  click(doc, 'play-btn');
+  assertEq(pending, null, '暂停清除计时器');
+  click(doc, 'next-btn');
+  assertEq(textOf(doc, 'trace'), '24 → 8', '单步缩减候选');
+  assert(hasClass(doc, 'ball-5', 'light'), '6 号可能偏轻');
+  assert(hasClass(doc, 'ball-0', 'heavy'), '1 号可能偏重');
+  assert(hasClass(doc, 'ball-8', 'real'), '9 号为真球');
+  click(doc, 'play-btn');
+  assert(!!pending, '继续时恢复计时');
+  click(doc, 'prev-btn');
+  assertEq(pending, null, '回退后暂停');
+  assertEq(textOf(doc, 'remaining-count'), '24 / 24', '回退恢复全部可能');
+  for (let i = 0; i < 3; i++) click(doc, 'next-btn');
+  assert(htmlOf(doc, 'result-area').includes('6</b> 号，偏轻'), '按指定球和轻重判定');
+  assert(htmlOf(doc, 'matrix-body').includes('class="match" id="signature-5"'), '矩阵高亮匹配的行');
+  assert(textOf(doc, 'matrix-explanation').includes('互为相反数'), '偏轻给出相反数解释');
+  assertEq(textOf(doc, 'remaining-count'), '1 / 24', '最终只剩一种可能');
+  get('fake-number').value = '1';
+  get('fake-weight').value = 'heavy';
+  click(doc, 'replay-btn');
+  assertEq(textOf(doc, 'trace'), '', '重播清空推理过程');
+  assert(!htmlOf(doc, 'matrix-body').includes('class="match"'), '重播清除匹配结果');
+  for (let i = 0; i < 3; i++) click(doc, 'next-btn');
+  assert(htmlOf(doc, 'result-area').includes('6</b> 号，偏轻'), '重播不受新设置影响');
+  startSolve(doc, 12);
+  for (let i = 0; i < 3; i++) click(doc, 'next-btn');
+  assert(textOf(doc, 'matrix-explanation').includes('相同，判为偏重'), '重新求解使用新设置');
 }
 
 function htmlOf(doc, id) {

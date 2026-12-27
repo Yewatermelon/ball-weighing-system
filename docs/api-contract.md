@@ -18,11 +18,12 @@ window.BallAlgorithm = {
   buildSignatures,
   selectBalancedSubset,
   getWeighings,
-  solve
+  solve,
+  analyzePrefix
 };
 ```
 
-- Node 环境（仅用于单元测试，浏览器端无需关心）：`module.exports = { ... }` 同样导出这 5 个函数。
+- Node 环境（仅用于单元测试，浏览器端无需关心）：`module.exports = { ... }` 同样导出这 6 个函数。
 
 测试命令：`node tests/algorithm.test.js`（修改 algorithm.js 后必须重跑，全部断言通过方可交付）。
 
@@ -161,6 +162,14 @@ function solve(sigs, outcomes)
 
 ---
 
+## 6. analyzePrefix(sigs, observed)
+
+输入签名矩阵和已经公布的结果数组。结果数组长度为 0 到 k，元素为 +1、0 或 −1，未执行的步骤无需填充。返回 `{ states, counts }`。
+
+- `states[i]` 为第 i 个球的推断状态。两种假设均符合时为 `pending`，仅偏重或仅偏轻时为 `heavy` 或 `light`，两者都被排除时为 `real`。
+- `counts[0]` 为初始的 2N 种可能，`counts[t]` 为前 t 次称量后剩余的轻重假设数。若归零，界面提示反馈矛盾，不能据此宣称所有球都是真球。
+- 回退时仅传入保留下来的结果。推断不读取自动演示中的隐藏答案。
+
 ## 调用流程（开发B参考）
 
 ```js
@@ -171,9 +180,10 @@ const sigs = BallAlgorithm.selectBalancedSubset(maxSigs, N); // 12×3
 const weighings = BallAlgorithm.getWeighings(sigs);          // 3 次称量
 
 // 执行称量得到 outcomes（自动模拟或用户反馈）
-const outcomes = [1, -1, 0];
+const outcomes = [-1, 1, -1];
+const { counts } = BallAlgorithm.analyzePrefix(sigs, outcomes); // [24, 8, 3, 1]
 const result = BallAlgorithm.solve(sigs, outcomes);
-// result = { ball: 5, isHeavy: true }
+// result = { ball: 5, isHeavy: false }，即 6 号偏轻
 ```
 
 ---

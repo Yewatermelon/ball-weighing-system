@@ -54,7 +54,8 @@ function checkSignatureMode(mode, N, fake, heavy) {
   for (let b = 0; b < N; b++) {
     const sig = signatureOf(plan.steps, b);
     const expected = heavy ? sig : sig.map((x) => -x);
-    if (sameArray(expected, outcomes)) {
+    if (sameArray(expected, outcomes) ||
+        (mode === 'fixed' && sameArray(expected.map(x => -x), outcomes))) {
       matches++;
       assertEq(b, fake, `${mode} 结果只指向隐藏球`);
     }
@@ -73,6 +74,27 @@ section('2. 未知轻重固定');
   checkSignatureMode('fixed', N, Math.floor(N / 2), true);
   checkSignatureMode('fixed', N, (N + 1) % N, false);
 });
+
+// 所有允许的球数，逐球尝试偏重和偏轻。候选推理只使用盘面和结果。
+for (let n = 3; n <= 40; n++) {
+  const expected = n <= 4 ? 2 : n <= 13 ? 3 : 4;
+  const reference = Demo.buildPlan(n, 'fixed', 0, true);
+  const correct = Array.from({ length: n }, (_, i) => i).every(fake =>
+    [true, false].every(heavy => {
+      const plan = Demo.buildPlan(n, 'fixed', fake, heavy);
+      const game = Dragon.createGame(n, { mode: 'fixed', fake, heavy });
+      if (plan.bound !== expected || plan.steps.length !== expected) return false;
+      for (const [j, step] of plan.steps.entries()) {
+        const { left, right, outcome } = step;
+        if (!sameArray(left, reference.steps[j].left) || !sameArray(right, reference.steps[j].right)) return false;
+        const actual = Dragon.weigh(game, left, right);
+        if (!actual.ok || actual.outcome !== outcome) return false;
+      }
+      return sameArray(Dragon.candidates(game), [fake]);
+    })
+  );
+  assert(correct, `fixed ${n} 球：分组独立于答案，所有球号与轻重均唯一定位`);
+}
 
 section('3. 每轮随机轻重');
 [3, 8, 12, 20].forEach((N) => {

@@ -251,11 +251,33 @@ function shuffled(arr, rnd) {
   return a;
 }
 
+/**
+ * 对已知结果前缀逐列排除假设。每个球有偏重、偏轻两个独立假设。
+ * counts[0] 为初始可能数，此后每项是完成一次称量后的剩余可能数。
+ */
+function analyzePrefix(sigs, observed) {
+  const counts = new Array(observed.length + 1).fill(0);
+  counts[0] = 2 * sigs.length;
+  const states = sigs.map(sig => {
+    let heavy = true, light = true;
+    for (let j = 0; j < observed.length; j++) {
+      heavy = heavy && sig[j] === observed[j];
+      light = light && -sig[j] === observed[j];
+      counts[j + 1] += Number(heavy) + Number(light);
+    }
+    if (heavy && light) return 'pending';
+    if (heavy) return 'heavy';
+    if (light) return 'light';
+    return 'real';
+  });
+  return { states, counts };
+}
+
 // 暴露到全局（浏览器环境），供 ui.js / main.js 调用
 if (typeof window !== 'undefined') {
-  window.BallAlgorithm = { minWeighings, buildSignatures, selectBalancedSubset, getWeighings, solve };
+  window.BallAlgorithm = { minWeighings, buildSignatures, selectBalancedSubset, getWeighings, solve, analyzePrefix };
 }
 // Node 环境导出（供单元测试使用，不影响浏览器契约）
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { minWeighings, buildSignatures, selectBalancedSubset, getWeighings, solve };
+  module.exports = { minWeighings, buildSignatures, selectBalancedSubset, getWeighings, solve, analyzePrefix };
 }

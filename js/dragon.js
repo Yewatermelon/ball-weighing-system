@@ -41,11 +41,11 @@ function minWeighingsRandom(N) {
 /**
  * 按难度返回理论最少称量次数（供界面“显示理论最少步数”按钮使用）
  *   known  已知轻重：每次 3 种结果，需区分 N 只球 → 3^k >= N
- *   fixed  未知轻重固定：需区分 2N 种状态，且每轮两盘球数相等 → (3^k-3)/2 >= N
+ *   fixed  未知轻重固定：只判断球号，可多留一个全零签名 → (3^k-1)/2 >= N
  *   random 每轮重抽：方向是噪声，只有“平衡/倾斜”1 bit → 2^k >= N
  * @param {'known'|'fixed'|'random'} mode
  * @param {number} N
- * @returns {number|null} 最少次数；random 且 N=2 时无解返回 null
+ * @returns {number|null} 最少次数；未知轻重且 N=2 时无解返回 null
  */
 function minWeighingsByMode(mode, N) {
   if (!Number.isInteger(N) || N < 1) return 0;
@@ -58,7 +58,7 @@ function minWeighingsByMode(mode, N) {
   if (mode === MODES.FIXED) {
     if (N < 3) return null;
     let k = 1;
-    while ((Math.pow(3, k) - 3) / 2 < N) k++;
+    while ((Math.pow(3, k) - 1) / 2 < N) k++;
     return k;
   }
   throw new RangeError('mode 必须是 known / fixed / random');

@@ -4,84 +4,134 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>多球称量问题求解系统</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="solver.css">
 </head>
 <body>
-  <header class="header">
-    <h1>多球称量问题求解系统</h1>
-    <p class="subtitle">N 球中找假球（不知轻重）· 最少称量次数的最优策略演示</p>
-    <p class="page-nav"><a href="dragon.html">寻找奶龙 →</a> · <a href="race.html">竞速寻找 →</a></p>
+  <header>
+    <div class="wrap heading">
+      <svg class="logo" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M20 6v26m-8 0h16M5 13l30-4M10 13L4 24h12zm20-3-6 11h12z"/>
+        <circle cx="20" cy="11" r="3" fill="currentColor"/>
+      </svg>
+      <h1>多球称量问题求解系统</h1>
+      <nav><a aria-current="page" href="index.html">求解演示</a><a href="dragon.html">寻找奶龙</a><a href="race.html">竞速对战</a></nav>
+    </div>
   </header>
+  <main class="wrap">
+    <section class="toolbar card" aria-label="求解设置">
+      <div class="modes">
+        <button id="auto-btn" class="mode-btn">自动演示</button>
+        <button id="interactive-btn" class="mode-btn">互动模式</button>
+      </div>
+      <label>球数 N <input type="number" id="n-input" value="12" min="3" max="500" step="1" required> <small>3～500</small></label>
+      <div id="auto-settings">
+        <label><input type="checkbox" id="fixed-case"> 指定假球</label>
+        <div id="case-options" hidden>
+          <label>球号 <input id="fake-number" type="number" min="1" max="12" value="1"></label>
+          <select id="fake-weight" aria-label="假球轻重"><option value="heavy">偏重</option><option value="light">偏轻</option></select>
+        </div>
+      </div>
+      <button id="start-btn" class="primary">开始求解</button>
+    </section>
 
-  <!-- 控制区 -->
-  <section class="control-panel">
-    <div class="control-group">
-      <label for="n-input">球数 N：</label>
-      <input type="number" id="n-input" value="12" min="3" max="500">
-      <button id="start-btn">开始求解</button>
+    <ol id="interactive-guide" aria-label="互动模式玩法" hidden>
+      <li>在心里选一个球当假球，决定它偏重还是偏轻。</li>
+      <li>点击“开始求解”，查看每一步的左右盘分组。</li>
+      <li>根据你的设定，依次选择“左重”“平衡”或“右重”，让系统猜出答案。</li>
+    </ol>
+    <div class="workspace">
+      <section class="card experiment" aria-label="称量演示">
+        <div class="stage">
+          <div class="title"><h2 id="stage-title">天平演示</h2><span id="stage-state"></span></div>
+          <svg id="balance-svg" viewBox="0 0 560 270" role="img" aria-label="等臂天平">
+            <defs>
+              <linearGradient id="gold" x2="0" y2="1">
+                <stop stop-color="#ffe5a7"/><stop offset=".55" stop-color="#eab669"/><stop offset="1" stop-color="#b7773d"/>
+              </linearGradient>
+              <linearGradient id="post">
+                <stop stop-color="#87613c"/><stop offset=".4" stop-color="#ffe4a5"/><stop offset="1" stop-color="#a47042"/>
+              </linearGradient>
+              <g id="pan">
+                <path d="M-78 115L0 0 78 115" fill="none" stroke="#e8c78a" stroke-width="2"/>
+                <circle r="6" fill="#fed79a" stroke="#af7941" stroke-width="2"/>
+                <path d="M-81 115 Q-74 145 0 145 T81 115Z" fill="url(#gold)"/>
+                <rect x="-84" y="111" width="168" height="7" rx="3.5" fill="#ffe2a5"/>
+              </g>
+            </defs>
+            <ellipse cx="280" cy="242" rx="103" ry="10" fill="#071e39" opacity=".46"/>
+            <path fill="url(#post)" d="M266 227L274 44Q280 16 286 44L294 227Z"/>
+            <path fill="url(#gold)" d="M215 241Q215 227 235 226L255 224L266 213H294L305 224L325 226Q345 227 345 241Z"/>
+            <g id="lever-group" class="tilt-neutral">
+              <path d="M104 59L280 52 456 59V66L280 71 104 66Z" fill="url(#gold)"/>
+              <g id="left-pan"><use href="#pan"/><g id="left-load"></g>
+                <text y="167">左盘 · <tspan id="left-pan-count">0</tspan> 球</text>
+              </g>
+              <g id="right-pan"><use href="#pan"/><g id="right-load"></g>
+                <text y="167">右盘 · <tspan id="right-pan-count">0</tspan> 球</text>
+              </g>
+            </g>
+            <circle cx="280" cy="62" r="15" fill="url(#gold)"/>
+            <circle cx="280" cy="62" r="7" fill="#153250" stroke="#b37c43" stroke-width="2"/>
+          </svg>
+          <div class="playback" id="playback">
+            <button id="prev-btn">上一步</button>
+            <button id="play-btn">播放</button>
+            <button id="next-btn">下一步</button>
+            <button id="replay-btn">重播</button>
+            <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+          </div>
+          <section id="feedback-buttons" style="display:none">
+            <span id="feedback-label"></span>
+            <button id="feedback-left">左重</button><button id="feedback-balance">平衡</button>
+            <button id="feedback-right">右重</button><button id="feedback-back">上一步</button>
+          </section>
+        </div>
+        <div class="analysis" aria-live="polite">
+          <div class="title"><h2>称量分析</h2><span id="sequence"></span></div>
+          <div id="result-area"></div>
+          <p id="reason"></p>
+        </div>
+      </section>
+
+      <div class="sidebar">
+        <section class="card candidates">
+          <div class="title"><h2>候选球</h2><span id="candidate-count"></span></div>
+          <div class="ball-line"><div id="balls-container"></div></div>
+          <div class="legend">
+            <span>待定</span><span class="heavy">可能偏重</span><span class="light">可能偏轻</span>
+            <span class="real">真球</span><span class="answer">假球</span>
+          </div>
+          <div class="remaining">剩余可能性 <strong id="remaining-count">—</strong><span id="trace"></span></div>
+          <div class="track"><div id="remaining-bar"></div></div>
+        </section>
+        <section class="card plan">
+          <div class="title"><h2>称量步骤</h2><span id="step-count"></span></div>
+          <table id="feedback-example" hidden>
+            <caption>假球在不同位置时，应该选什么？</caption>
+            <thead><tr><th>假球位置</th><th>假球偏重</th><th>假球偏轻</th></tr></thead>
+            <tbody>
+              <tr><th>左盘</th><td>左重</td><td>右重</td></tr>
+              <tr><th>右盘</th><td>右重</td><td>左重</td></tr>
+              <tr><th>不上秤</th><td>平衡</td><td>平衡</td></tr>
+            </tbody>
+          </table>
+          <div id="steps-panel"></div>
+        </section>
+      </div>
     </div>
-    <div class="mode-group">
-      <button id="auto-btn" class="mode-btn">自动演示</button>
-      <button id="interactive-btn" class="mode-btn">互动模式</button>
-    </div>
-  </section>
 
-  <!-- 天平动画区 -->
-  <section class="balance-section">
-    <svg id="balance-svg" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
-      <!-- 底座 -->
-      <rect x="190" y="220" width="20" height="30" fill="#8b5a2b" rx="3"/>
-      <rect x="160" y="248" width="80" height="10" fill="#6b4423" rx="3"/>
-      <!-- 立柱 -->
-      <line x1="200" y1="220" x2="200" y2="90" stroke="#8b5a2b" stroke-width="6" stroke-linecap="round"/>
-      <!-- 杠杆 + 托盘（整体旋转） -->
-      <g id="lever-group" class="tilt-neutral">
-        <line x1="60" y1="90" x2="340" y2="90" stroke="#c9a36a" stroke-width="7" stroke-linecap="round"/>
-        <!-- 左盘 -->
-        <g id="left-pan">
-          <line x1="60" y1="90" x2="60" y2="140" stroke="#c9a36a" stroke-width="2"/>
-          <ellipse cx="60" cy="150" rx="55" ry="14" fill="#d4a857" stroke="#a67c3a" stroke-width="2"/>
-          <text id="left-pan-count" x="60" y="155" text-anchor="middle" class="pan-count">0</text>
-        </g>
-        <!-- 右盘 -->
-        <g id="right-pan">
-          <line x1="340" y1="90" x2="340" y2="140" stroke="#c9a36a" stroke-width="2"/>
-          <ellipse cx="340" cy="150" rx="55" ry="14" fill="#d4a857" stroke="#a67c3a" stroke-width="2"/>
-          <text id="right-pan-count" x="340" y="155" text-anchor="middle" class="pan-count">0</text>
-        </g>
-      </g>
-      <!-- 支点 -->
-      <polygon points="200,88 190,104 210,104" fill="#6b4423"/>
-    </svg>
-  </section>
-
-  <!-- 球列表 -->
-  <section class="balls-section">
-    <h2>球列表</h2>
-    <div id="balls-container" class="balls-container"></div>
-  </section>
-
-  <!-- 称量步骤 -->
-  <section class="steps-section">
-    <h2>称量步骤</h2>
-    <div id="steps-panel" class="steps-panel"></div>
-  </section>
-
-  <!-- 互动反馈按钮 -->
-  <section id="feedback-buttons" class="feedback-buttons" style="display:none;">
-    <span id="feedback-label">第 1 次称量结果：</span>
-    <button id="feedback-left">左重</button>
-    <button id="feedback-balance">平衡</button>
-    <button id="feedback-right">右重</button>
-    <button id="feedback-back" disabled>上一步</button>
-  </section>
-
-  <!-- 结果区 -->
-  <section class="result-section">
-    <h2>结论</h2>
-    <div id="result-area" class="result-area">请输入球数并点击"开始求解"</div>
-  </section>
-
+    <details class="card matrix" id="matrix-panel">
+      <summary>三进制签名矩阵 <span>查看算法原理</span></summary>
+      <div class="matrix-content">
+        <p>每行代表一个球，每列代表一次称量。左盘记 +1，右盘记 −1，不上秤记 0。结果中左重记 +1，右重记 −1，平衡记 0。</p>
+        <p id="matrix-explanation"></p>
+        <div id="table-scroll" tabindex="0" aria-label="签名对照表">
+          <table><thead id="matrix-head"></thead><tbody id="matrix-body"></tbody></table>
+        </div>
+      </div>
+    </details>
+  </main>
   <script src="js/algorithm.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
